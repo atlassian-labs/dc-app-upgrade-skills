@@ -1,6 +1,6 @@
 ---
 skill: react19-upgrade
-skill-sha256: 0dd10917d26b
+skill-sha256: 64ace78518bc
 ---
 
 # Upgrade to React 19
@@ -23,7 +23,11 @@ dependencies are ready.
 
 If your module receives React from the host product (Jira or Confluence) and has
 no React or React DOM declaration of its own, do not change dependencies. Verify
-the host's React version and module exports instead. Build-only React type
+the host's React version and module exports instead, for example from your
+bundler externals and the product's documentation. If you cannot confirm them
+before running the product, keep the existing host module mappings, migrate the
+source anyway (the repairs do not depend on the host patch version) and let the
+product smoke tests confirm the runtime. Build-only React type
 packages do not make you the runtime owner, and do not need a type major upgrade
 unless a confirmed repair requires it.
 
