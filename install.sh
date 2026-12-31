@@ -83,6 +83,28 @@ copy_entry() { # <catalog dir> <entry> <destination agent folder>
     | tar -C "$dest/$dir" -xf -
 }
 
+# Claude Code loads subagents from .claude/agents/, not .claude/subagents/, and
+# the worker's tools list names Rovo Dev tools. Install a copy without that list
+# so the worker inherits the session's tools.
+install_claude_worker() { # <destination agent folder>
+  local dest="$1" worker="$source_dir/subagents/migration-worker.md"
+  [ -f "$worker" ] || return 0
+  if $dry_run; then
+    echo "   would install agents/migration-worker.md for Claude Code"
+    return
+  fi
+  mkdir -p "$dest/agents"
+  awk '
+    NR == 1 && $0 == "---" { front = 1; print; next }
+    front && $0 == "---" { front = 0; print; next }
+    front && /^tools:/ { skip = 1; next }
+    front && skip && /^  - / { next }
+    { skip = 0 }
+    front && /^load_memory:/ { next }
+    { print }
+  ' "$worker" > "$dest/agents/migration-worker.md"
+}
+
 echo "Installing the catalog ($scope) from $source_dir"
 for folder in $folders; do
   dest="$root/$folder"
@@ -93,6 +115,9 @@ for folder in $folders; do
       copy_entry "$dir" "$(basename "$path")" "$dest"
     done
   done
+  if [ "$folder" = ".claude" ]; then
+    install_claude_worker "$dest"
+  fi
   if [ "$folder" = ".agents" ]; then
     echo "   Note: Claude Code reads .claude/, not .agents/. Create .claude/ first and re-run to install there."
   fi
