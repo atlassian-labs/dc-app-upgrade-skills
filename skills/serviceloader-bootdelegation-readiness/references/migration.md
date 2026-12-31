@@ -14,8 +14,9 @@ Whether a remedy also needs dependency packaging depends on the provider's avail
 Pick the row for each path recorded during discovery. First establish whether the
 affected operation requires the provider or supports its absence, and what fallback
 behavior the app accepts. A discovery API returning an empty result does not establish
-that the application can still perform the operation. Keep an unresolved decision
-`uncertain`; do not silently make a required provider optional.
+that the application can still perform the operation. Do not silently make a required
+provider optional: when optionality cannot be established, treat the provider as
+required and choose the row below for a required provider.
 
 | Path | Without boot delegation | Change |
 |---|---|---|
@@ -23,7 +24,7 @@ that the application can still perform the operation. Keep an unresolved decisio
 | Factory `newInstance()` with no arguments | Discovery falls back to the JDK implementation, silently, wherever it used to find the product's | [Select the provider](#2-select-the-provider-instead-of-discovering-it) |
 | `ServiceLoader.load(Iface.class)` | Resolution depends on the thread-context classloader and visible providers | [Pass a classloader](#3-pass-a-classloader-to-serviceloader) |
 | A dependency performs discovery on the app's behalf | The dependency uses the loader available at the call; the provider can change or discovery can fail | [Scope the context loader](#4-when-a-library-discovers-on-the-apps-behalf) |
-| Explicit loader passed, but its access to the intended provider (and service metadata, if the operation uses discovery) is unconfirmed | Unknown: the loader may not see the provider | `uncertain`: inspect provider visibility from that loader before deciding whether a change is needed |
+| Explicit loader passed, but its access to the intended provider (and service metadata, if the operation uses discovery) is unconfirmed | Unknown: the loader may not see the provider | `uncertain`: inspect provider visibility from that loader before deciding whether a change is needed. When the loader exists only at runtime (for example the caller's thread-context classloader) and the bundle ships the provider and its descriptor, `already-compatible` for the no-edit decision with the loader's visibility `deferred` to the runtime check |
 | Evidence confirms the loader resolves the intended provider, or confirms an acceptable JDK fallback | No edit needed | `already-compatible` for the no-edit decision, citing the evidence; record outstanding runtime checks separately (see [Verify](#verify)) |
 | A required provider is confirmed unavailable and the operation has no acceptable fallback | The operation cannot work correctly | `applicable`: [declare or register the provider](#5-declare-or-register-a-required-provider), or use the supported loader repair for this path |
 | No provider is found, but evidence confirms the provider is optional or the fallback preserves required behavior | Supported absence or fallback | `already-compatible` for the no-edit decision, citing behavior evidence; record outstanding runtime checks separately |

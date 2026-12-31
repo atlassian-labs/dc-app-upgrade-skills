@@ -1,6 +1,6 @@
 ---
 skill: serviceloader-bootdelegation-readiness
-skill-sha256: 82e2a29394f6
+skill-sha256: ad240f0867ea
 ---
 
 # Make service discovery work without boot delegation
@@ -59,7 +59,8 @@ scan, compilation or imports are not evidence of runtime compatibility.
   runtime check that could exercise it.
 - Decide optionality from the affected operation's contract and required
   behaviour. An empty iterator or a successful startup does not establish that a
-  provider is optional.
+  provider is optional. If you cannot establish it, treat the provider as
+  required.
 - Source repairs need no product target. Claims about host-provided providers
   and runtime behaviour do.
 - Keep source and dependency evidence separate from runtime results.
@@ -237,8 +238,14 @@ skill covers plugins and independent libraries.
    intended provider and loader, required or optional, fallback behaviour, and
    the runtime check that could exercise it. Each path gets a status from the
    result vocabulary used by [`migrate-dc-app`](migrate-dc-app.md), such as `uncertain` when the
-   operation, provider, context or fallback cannot be established, and
-   `not-applicable` only after naming what was inspected.
+   operation, provider or classloader context cannot be established, and
+   `not-applicable` only after naming what was inspected. When only optionality
+   or fallback is unknown, it treats the provider as required, decides from
+   whether the bundle's loader can see the provider and its service descriptor,
+   and records the runtime confirmation as `deferred`. A loader that exists only
+   at runtime, such as the caller's thread-context classloader, is likewise
+   `deferred` to the runtime check when the bundle ships the provider and its
+   descriptor, not `uncertain`.
 3. Stops without edits when no actionable discovery path is found. Otherwise it
    applies the changes in the Migrate section that the evidence supports.
 4. Verifies with `mvn clean package` and the log search, and reports each path
