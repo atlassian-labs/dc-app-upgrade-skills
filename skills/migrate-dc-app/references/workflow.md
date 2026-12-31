@@ -125,15 +125,28 @@ With delegation disabled, it applies the migration and runs the same checkpoints
 itself. Standalone leaf skills retain their own validation sequence.
 
 Use a clean build at each shared checkpoint (for Maven, scoped reactor
-`clean package` with tests enabled and required upstream modules included).
+`clean package` with tests enabled, run from the containing reactor with
+`-pl <selected-module> -am` so required upstream modules, including test-only
+dependencies such as shared test-support modules, are built as inputs).
 This prevents stale extracted dependencies or module descriptors from influencing
-later compilation. Include required upstream modules' generated output in the
+later compilation. Do not replace also-make with an explicit list of only the
+edited modules. Include required upstream modules' generated output in the
 preflight validation scope; this does not authorize source edits in those modules.
 Inspect the project's clean configuration so it removes only generated output
 within that approved build scope. Preserve comparison artifacts,
 scanner reports, and trackers in the state directory before cleaning; update
-their recorded paths and regenerate build prerequisites as needed. If caller restrictions prevent a clean checkpoint,
-report the conflict rather than deleting files manually or skipping tests.
+their recorded paths and regenerate build prerequisites as needed. If caller restrictions prohibit the clean goal,
+run the same checkpoint without it and record the possible stale-output
+limitation with the checkpoint evidence. That limitation is not a blocker. Do
+not delete files manually or skip tests to compensate.
+
+Run configured check-only goals (formatters, static analysis) separately from
+the checkpoint build, only on the modules whose build configures them and
+without also-make; an upstream module or reactor parent that does not configure
+the plugin cannot run its goal. A check that fails before it reaches its module,
+or because of how it was invoked (for example an unresolvable plugin prefix), is
+a command error, not a check result: correct the invocation and run it once
+more. Record a blocker only when the corrected check fails.
 
 Checkpoint builds may pin the target JDK or tooling explicitly. Before handoff,
 also run the project's own validation command once as a developer would, in
@@ -209,11 +222,14 @@ Pass its required handoff context and references as described in
 [contracts.md](contracts.md); keep discovery refresh and shared validation in the
 orchestrator.
 When delegation is disabled, execute the approved steps in-process without workers. Discovery-only and audit-only
-capabilities run in the orchestrator context. On Rovo, use
-`invoke_subagents` (or `invoke_subagent` on older runtimes) with exactly one
-`migration-worker` per call, defined in
-[migration-worker.md](../../../subagents/migration-worker.md), registered by
-the host in its subagent directory before startup. The worker receives only
+capabilities run in the orchestrator context. Start each worker through the
+host's subagent tool, with exactly one `migration-worker` per call, defined in
+[migration-worker.md](../../../subagents/migration-worker.md) and registered by
+the host before startup: on Rovo Dev, `invoke_subagents` (or `invoke_subagent` on
+older runtimes); on Claude Code, the Agent tool with the `migration-worker`
+subagent from `.claude/agents/`. If the host has no subagent tool or the worker
+is not registered, follow the delegation setting: run in-process when delegation
+is preferred, and stop with a blocker when it is required. The worker receives only
 the selected leaf skill (or specialized worker entrypoint), its needed
 references, the approved scope, relevant preflight evidence, validation rules,
 applicable repository instructions, and the contract in [contracts.md](contracts.md).
@@ -258,7 +274,12 @@ Do not create commits just to establish checkpoints.
 A failed or uncertain step is a
 blocker; do not silently continue past a required dependency. Do not repeat a
 deterministically failing command. Any retry for an infrastructure stall must
-be bounded and recorded.
+be bounded and recorded. A worker that ends with a model or service error (for
+example an overloaded or rate-limited service) and returns no result is such an
+infrastructure failure, not a step result: compare its partial edits with the
+step's before-state, then dispatch the same task once to a fresh worker that
+continues from the current files. Record a blocker only when that worker also
+fails.
 
 A full build may be blocked by another known, approved migration still pending.
 If the failure is attributable to that pending work and this step's focused

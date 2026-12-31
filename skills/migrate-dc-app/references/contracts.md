@@ -25,8 +25,13 @@ Pass a worker a bounded packet containing:
 - optional reusable evidence: command, target/profile, relevant input fingerprints,
   and absolute artifact paths; identify comparison baselines separately from
   current validation results;
-- applicable repository instructions and the requirement to use fresh context;
-- the state/result path and the required report adapter fields;
+- applicable repository instructions and caller policy, copied into the packet as
+  text, and the requirement to use fresh context. Do not point the worker at the
+  caller's task file or another file outside the workspace: the worker works
+  only inside the workspace and stops when its instructions are outside it;
+- the state/result path and the required report adapter fields; put each step's
+  result file under `state_dir` (for example `<state_dir>/steps/<capability>-result.md`),
+  never in the workspace root or a module directory;
 - the instruction to make no commits, pushes, PRs, or edits outside scope.
 
 Do not pass the whole migration catalog, the user's full conversation, prior
