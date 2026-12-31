@@ -89,6 +89,9 @@ trap cleanup EXIT HUP INT TERM
     "$goal_prefix:run" "$goal_prefix:stop" "$goal_prefix:transform") >"$log_file" 2>&1 || {
     maven_status=$?
     printf 'AMPS conversion failed with exit status %d; see %s\n' "$maven_status" "$log_file" >&2
+    if grep -q 'Cached transformed plugin JAR does not exist' "$log_file"; then
+        printf '%s\n' 'AMPS hosted a product without the plugin transformer (probably the Platform 9 target runtime); run again with profiles that host the pre-upgrade product.' >&2
+    fi
     exit "$maven_status"
 }
 cleanup_needed=0

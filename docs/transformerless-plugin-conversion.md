@@ -1,6 +1,6 @@
 ---
 skill: transformerless-plugin-conversion
-skill-sha256: 9c136a666cb9
+skill-sha256: 1e36a24dbd51
 ---
 
 # Convert a plugin to transformerless

@@ -59,7 +59,12 @@ module       path to the Maven plugin module (default: current directory)
 product      Maven product goal prefix, such as jira, confluence, bitbucket,
              crowd, or bamboo
 profiles     comma-separated Maven activation profiles (required when the
-             selected build configuration is profile-scoped)
+             selected build configuration is profile-scoped). Select the
+             product and build only; never pass a profile that switches the
+             hosted runtime to the Platform 9 target (for example an upgrade
+             profile): Jira 12 and Confluence 11 have no plugin transformer,
+             so AMPS caches no transformed JAR and the transform fails with
+             "Cached transformed plugin JAR does not exist"
 ```
 
 Run the checked-in helper from this directory. `MAVEN_BIN` may override the
