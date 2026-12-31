@@ -1,6 +1,6 @@
 ---
 skill: commons-lang-migrate
-skill-sha256: 5020a26f7510
+skill-sha256: c9ec9eb0f868
 ---
 
 # Migrate off the repackaged Commons Lang namespace
@@ -102,15 +102,15 @@ Ask your agent to "migrate off the repackaged Commons Lang" for a module. The
    legacy namespace. Tests, comments, documentation and strings are inspection
    evidence only. When the executable namespace is absent it records the module
    as already compatible and changes nothing.
-2. Checks layout before running anything. The helper needs a relative
-   `reactor/module` path (it contains `/`, both directories are below the
-   workspace root, and the module sits directly under its Maven reactor).
-   A standalone module at `.` or a reactor at the workspace root is not
-   supported and is reported as unsupported, not as compatible.
-3. Runs `scripts/apply-openrewrite.sh <reactor/module>` from the repository
-   root. The helper builds the bundled recipe catalog once, installs the
-   selected module's reactor dependencies (`-pl <module> -am -DskipTests
-   install`), then runs only the `MigrateRepackagedCommonsLang` recipe through
+2. Takes the module directory relative to the repository root: `.` for a
+   standalone plugin, `plugin` for a module of a root reactor, or
+   `reactor/module`. A path outside the repository is reported as unsupported,
+   not as compatible.
+3. Runs `scripts/apply-openrewrite.sh <module path>` from the repository
+   root. The helper builds the bundled recipe catalog once. When the parent
+   `pom.xml` lists the module, it installs the module's reactor dependencies
+   (`-pl ./<module> -am -DskipTests install`); a standalone module builds on
+   its own. It then runs only the `MigrateRepackagedCommonsLang` recipe through
    `rewrite-maven-plugin`. The recipe adds the `commons-lang:commons-lang:2.6`
    compile dependency when the legacy namespace is in use, then renames the
    package recursively. A POM with no legacy usage is left unchanged.

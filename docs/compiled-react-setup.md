@@ -1,6 +1,6 @@
 ---
 skill: compiled-react-setup
-skill-sha256: 045f21b986dc
+skill-sha256: 5995576d895b
 ---
 
 # Set up Compiled CSS extraction

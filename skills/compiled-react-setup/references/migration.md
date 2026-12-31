@@ -37,6 +37,13 @@ in extraction mode is expected and is not a blocker.
 **Common mistakes to fix:**
 - `@compiled/webpack-loader` present but WITHOUT `extract: true` → compiled CSS ends up in the main bundle in non-deterministic order, causing cascade bugs
 - `CompiledExtractPlugin` missing → compiled CSS not extracted to a separate file
+- Loader order: webpack applies `use` from last to first. List `babel-loader`
+  first and `@compiled/webpack-loader` last, so Compiled runs on the source and
+  Babel transforms its JSX output; otherwise the build fails with
+  `Module parse failed` on `<C {...__cmplp}`
+- No CSS rule: extracted styles arrive as `.css` imports. Add either
+  `experiments: { css: true }` or `MiniCssExtractPlugin` with `css-loader`;
+  otherwise the build fails on `compiled-css.css?style=...`
 
 ## Step 4 — Babel config check
 
@@ -75,7 +82,10 @@ grep -r "compiled/babel-plugin" .babelrc.js babel.config.js .babelrc 2>/dev/null
 ```
 
 If `@compiled/babel-plugin` is present **outside** a `test` env block (i.e. it
-would run during webpack/rspack builds), move it inside `env.test`.
+would run during webpack/rspack builds), move it inside `env.test`. Babel does
+not allow `overrides` inside `env`: when the plugin sits in an `overrides`
+entry, gate it inside that entry instead
+(`overrides: [{ test, env: { test: { plugins: [...] } } }]`).
 
 If `@compiled/babel-plugin` is missing entirely from `env.test`, first **run
 the tests without adding it**. If tests pass, it is not needed —
@@ -115,9 +125,11 @@ is not an error. If no CSS asset contains the Compiled rules, revisit Step 3:
 either `CompiledExtractPlugin` is not in the plugins array or `extract: true`
 is missing from the `@compiled/webpack-loader` options.
 
-For a Data Center plugin, also verify that exactly this emitted CSS asset is
-packaged and registered as a `<resource type="download">` in the same
-web-resource as the JavaScript bundle. A successful webpack build alone does
+For a Data Center plugin, register every CSS asset that the entry's webpack
+stats list (edit `atlassian-plugin.xml`) as a `<resource type="download">` in
+each web-resource that loads that entry's JavaScript bundle; a shared
+`compiled-css*.css` chunk goes into every such web-resource. Read the asset names
+again after the final build, because they change with the extraction setup. A successful webpack build alone does
 not make the CSS available in Jira or Confluence.
 
 Fix any issues that surface before wrapping up.

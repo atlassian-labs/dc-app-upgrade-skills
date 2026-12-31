@@ -1,6 +1,6 @@
 ---
 skill: migrate-dc-app
-skill-sha256: eab4715747d8
+skill-sha256: 6f4a627ab36f
 ---
 
 # Migrate a Data Center app to Platform 9
@@ -76,10 +76,22 @@ in-scope module, then match what you find against this table.
 |---|---|---|
 | A plugin descriptor or AMPS configuration missing `Atlassian-Plugin-Key` or `Spring-Context`, or legacy `<component>`, `<component-import>` or `<module-type>` declarations | [`transformerless-plugin-conversion`](transformerless-plugin-conversion.md) ([guide](transformerless-plugin-conversion.md)) | Plugins |
 | Application Java importing or fully qualifying `com.atlassian.gzipfilter.org.apache.commons.lang` | [`commons-lang-migrate`](commons-lang-migrate.md) ([guide](commons-lang-migrate.md)) | Plugins, libraries |
+| A Confluence 11 or later target with `com.atlassian.confluence.setup.xstream`, the `xStreamManager` bean or `XStreamStateChangeEvent` (an `xstream-security` module alone does not select it) | [`confluence-xstream-wrapper-migrate`](confluence-xstream-wrapper-migrate.md) ([guide](confluence-xstream-wrapper-migrate.md)) | Confluence plugins |
 | Supported platform library usage that must be bundled (the skill decides if it is product-specific) | [`bundle-platform-dependencies`](bundle-platform-dependencies.md) ([guide](bundle-platform-dependencies.md)) | Plugins |
 | `javax.*` EE imports, versioned Spring XML XSDs, `default-autowire="autodetect"`, removed Spring 7 APIs such as `ListenableFuture`, or an incompatible existing `Import-Package` | [`spring7-jakarta11-migrate`](spring7-jakarta11-migrate.md) ([guide](spring7-jakarta11-migrate.md)) | Plugins, libraries |
 | `com.fasterxml.jackson` dependencies or imports, or Jackson 2 provider descriptors | [`jackson-3-migrate`](jackson-3-migrate.md) ([guide](jackson-3-migrate.md)) | Plugins, libraries |
 | `org.apache.commons.httpclient` or `org.apache.http` imports or dependencies | [`httpclient-to-5-migrate`](httpclient-to-5-migrate.md) ([guide](httpclient-to-5-migrate.md)) | Plugins, libraries |
+| `org.joda.time` usage, a `provided` `joda-time` dependency, or calls to Jira 12 or Confluence 11 API members whose Joda types changed or were removed | [`joda-migrate`](joda-migrate.md) ([guide](joda-migrate.md)) | Jira and Confluence plugins |
+| Code, descriptors or the built manifest referring to `com.atlassian.bandana` or `com.atlassian.confluence.setup.bandana`, or a Confluence 11 failure naming a Bandana class | [`confluence-bandana-migrate`](confluence-bandana-migrate.md) ([guide](confluence-bandana-migrate.md)) | Confluence plugins |
+| Code, descriptors, Spring XML or the built manifest referring to `com.opensymphony.module.propertyset`, `ConfluencePropertySetManager`, `ConfluenceUserPropertySetFactory`, `UserAccessor.getPropertySet`, the `propertySetManager` or `propertySetFactory` beans, or a Confluence 11 failure naming them | [`confluence-propertyset-migrate`](confluence-propertyset-migrate.md) ([guide](confluence-propertyset-migrate.md)) | Confluence plugins |
+| Code, descriptors, Spring XML, POMs or `Import-Package` naming a Confluence persistence DAO that Confluence 11 removes (for example `SpaceDao`, `PageDao`, `SpacePermissionDao`, `CustomContentDao`) or the Hibernate classes beside it, another internal persistence type it reports (for example `com.atlassian.hibernate` or `AttachmentManagerInternal`), a DAO looked up by bean name such as `spaceDao`, or a Confluence 11 compile failure naming one | [`confluence-dao-migrate`](confluence-dao-migrate.md) ([guide](confluence-dao-migrate.md)) | Confluence plugins |
+| Calls to the `PageManager`, `CommentManager` or `ContentEntityManager` methods that Confluence 11 removes (such as `countCurrentPages`, `getPermissionPages`, `refreshPage` or `ITERATE_ALL`), or a Confluence 11 compile error or `NoSuchMethodError` naming one | [`confluence-page-manager-migrate`](confluence-page-manager-migrate.md) ([guide](confluence-page-manager-migrate.md)) | Confluence plugins |
+| Code, descriptors, Spring XML or built classes referring to `ConfluenceWysiwygConverter` or the `confluenceWysiwygConverter` bean (`convertWikiMarkupToXHtml`, `convertXHtmlToWikiMarkup`, `convertToPreview`), or a Confluence 11 `NoSuchMethodError` naming one | [`confluence-wiki-conversion-migrate`](confluence-wiki-conversion-migrate.md) ([guide](confluence-wiki-conversion-migrate.md)) | Confluence plugins |
+| Code, descriptors, build files or the built manifest referring to `com.atlassian.user.util`, `.configuration`, `.cache`, `.security.authentication` or `.properties`, a `com.atlassian.user` wildcard in `DynamicImport-Package`, or a Confluence 11 failure naming one of these packages | [`confluence-atlassian-user-migrate`](confluence-atlassian-user-migrate.md) ([guide](confluence-atlassian-user-migrate.md)) | Confluence plugins |
+| Executable Commons Collections 3 usage, a call to a Jira 12 API whose collection types changed, or a collection dependency or linkage failure | [`jira-collections4-migrate`](jira-collections4-migrate.md) ([guide](jira-collections4-migrate.md)) | Jira plugins, libraries |
+| `org.apache.lucene` usage or a Jira class with Lucene types in your own code, or a build or linkage failure naming one | [`jira-lucene-migrate`](jira-lucene-migrate.md) ([guide](jira-lucene-migrate.md)) | Jira plugins, libraries |
+| A use of a changed Jira 12 API member (custom field indexers, Crowd event listeners, `JiraUrl`, replaced constructors), or a build or linkage failure naming one | [`jira12-api-migrate`](jira12-api-migrate.md) ([guide](jira12-api-migrate.md)) | Jira plugins, libraries |
+| `CoreFeaturesManager`, `DarkFeatures.isDarkFeatureEnabled(user, key)`, `DarkFeaturesManager.getDarkFeatures(user)`, `enableUserFeature` or `disableUserFeature`, the moved `DefaultDarkFeaturesManager`, `VacantDarkFeaturesManager` or `BuildNumberActivatedDarkFeatures` classes, or a linkage failure naming them | [`confluence-darkfeatures-migrate`](confluence-darkfeatures-migrate.md) ([guide](confluence-darkfeatures-migrate.md)) | Confluence plugins |
 | Old ByteBuddy, `java.security.manager=allow`, old Spotless or AMPS, an incompatible Kotlin or Scala toolchain, or a build failing with `class file has wrong version 69.0` or `UnsupportedClassVersionError` | [`java-25-readiness`](java-25-readiness.md) ([guide](java-25-readiness.md)) | Plugins, libraries |
 | A direct JAXP or JAXB factory call, one-argument `ServiceLoader.load`, a shipped `META-INF/services` provider, or evidence of a library-owned discovery path | [`serviceloader-bootdelegation-readiness`](serviceloader-bootdelegation-readiness.md) ([guide](serviceloader-bootdelegation-readiness.md)) | Plugins, libraries |
 | `com.atlassian.analytics.*`, `AnalyticsConfigService` or `AnalyticsUploadService` in application code | [`analytics-api-migrate`](analytics-api-migrate.md) ([guide](analytics-api-migrate.md)) | Plugins, libraries |
@@ -121,32 +133,80 @@ build, and do not reuse a clean result from another product or milestone.
 Use this order unless you find a real dependency that changes it. Backend and
 runtime work comes before frontend work.
 
-1. `java-25-readiness`
-2. `transformerless-plugin-conversion`
-3. `commons-lang-migrate`
-4. `bundle-platform-dependencies`
-5. `spring7-jakarta11-migrate`
-6. `jackson-3-migrate`
-7. `httpclient-to-5-migrate`
-8. `serviceloader-bootdelegation-readiness`
-9. `analytics-api-migrate`
-10. `crowd-internal-api-migrate`
-11. `upgrade-to-jquery-4`
-12. `react19-upgrade`
-13. `atlaskit-upgrade`
-14. `compiled-react-setup`
-15. `typescript-6-upgrade`
-16. `check-public-api-readiness` (final audit)
+1. `confluence-bandana-migrate` (Confluence 11 only)
+2. `confluence-propertyset-migrate` (Confluence 11 only)
+3. `confluence-dao-migrate` (Confluence 11 only)
+4. `confluence-atlassian-user-migrate` (Confluence 11 only)
+5. `java-25-readiness`
+6. `confluence-page-manager-migrate` (Confluence 11 only)
+7. `confluence-wiki-conversion-migrate` (Confluence 11 only)
+8. `transformerless-plugin-conversion`
+9. `commons-lang-migrate`
+10. `joda-migrate` (Jira 12 and Confluence 11 only)
+11. `jira-collections4-migrate` (Jira 12 only)
+12. `jira-lucene-migrate` (Jira 12 only)
+13. `jira12-api-migrate` (Jira 12 only)
+14. `confluence-xstream-wrapper-migrate` (Confluence 11 only)
+15. `confluence-darkfeatures-migrate` (Confluence 11 only)
+16. `bundle-platform-dependencies`
+17. `spring7-jakarta11-migrate`
+18. `jackson-3-migrate`
+19. `httpclient-to-5-migrate`
+20. `serviceloader-bootdelegation-readiness`
+21. `analytics-api-migrate`
+22. `crowd-internal-api-migrate`
+23. `upgrade-to-jquery-4`
+24. `atlaskit-upgrade`
+25. `compiled-react-setup`
+26. `react19-upgrade`
+27. `typescript-6-upgrade`
+28. `check-public-api-readiness` (final audit)
 
 The list is an ordering policy, not a checklist: do only the migrations whose
 signal you found in step 1.
 
+- **Bandana comes first.** The release that converts Bandana data runs on
+  Confluence 10.2, so it has to compile against Confluence 10.2 and target Java
+  21 bytecode. Run `confluence-bandana-migrate` before any migration that raises
+  the bytecode target or compiles against Confluence 11. A plugin that needs
+  plugin transformation is converted with `transformerless-plugin-conversion`
+  first.
+- **The Confluence 11 PageManager migration comes right after Java 25.**
+  `confluence-page-manager-migrate` keeps one jar for Confluence 10.2 and 11:
+  it builds the module against Confluence 10.2.15 with your tests and compiles
+  it against 11.1.0 on JDK 25 unless your rules forbid overriding the
+  Confluence version, and it stops if the 10.2.15 build fails or the 11.1.0
+  compile runs but cannot compile. Run it after `java-25-readiness`, which fixes a
+  build that fails on JDK 25, and before any migration that moves the module
+  onto Confluence 11 or Platform 9 APIs that Confluence 10.2 lacks.
+- **The wiki conversion migration follows the PageManager migration.**
+  `confluence-wiki-conversion-migrate` uses replacements that Confluence 10.2
+  already has, so one jar runs on 10.2 and 11. It has no data migration; run it
+  before any migration that moves the module onto Confluence 11 or Platform 9
+  APIs that Confluence 10.2 lacks.
+- **The PropertySet migration comes early too.** Its bridge release converts the
+  app's PropertySet data while the app still runs on Confluence 10.2, so it builds
+  against Confluence 10.2. Run `confluence-propertyset-migrate` before any migration
+  that raises the bytecode target or compiles against Confluence 11.
+- **The atlassian-user migration comes before Java 25.** It builds your app against
+  Confluence 10.2 and keeps its Java release, so that one jar built for
+  Confluence 10.2 stops importing the hidden packages; it compiles against the
+  target Confluence 11 version only as a check, where you allow it. Run
+  `confluence-atlassian-user-migrate` before any migration that raises the
+  bytecode target or compiles against Confluence 11. It does not need
+  `transformerless-plugin-conversion` first.
 - **A BOM bump can leave POMs unresolvable.** For example, once the target BOM
   stops managing Jackson 2, a versionless Jackson 2 dependency makes the POM
   invalid. Bundling and transformerless conversion need a module that resolves
   and builds, so in that case do the POM-swapping migrations
   (`spring7-jakarta11-migrate`, `jackson-3-migrate`,
   `httpclient-to-5-migrate`) first.
+- **Move off the Confluence XStream wrapper before bundling.**
+  `confluence-xstream-wrapper-migrate` replaces a serializer Confluence
+  provided with direct XStream usage, so `bundle-platform-dependencies` has to
+  run after it, in the same run, to see the library the app now ships. Assessed
+  before the wrapper step, bundling finds nothing to do; the migrated plugin then
+  does not resolve on Confluence 11.
 - **Recheck after each migration.** One migration can supply or remove
   another's dependency (for example, ROME can supply JDOM 2), so an item that
   looked applicable may no longer be.
@@ -178,8 +238,11 @@ evidence for the modules that consume it.
 
 1. Build and test with a clean build of the affected modules, including the
    upstream modules they need. For Maven that is a scoped reactor
-   `clean package` with tests enabled. Clean only generated output inside that
-   scope, and keep any scanner reports you want to compare first.
+   `clean package` with tests enabled, run from the reactor with
+   `-pl <module> -am` so shared test-support and other upstream modules are
+   built too. Clean only generated output inside that scope, and keep any
+   scanner reports you want to compare first. If you cannot run `clean`, run
+   the same build without it and note that stale output was not ruled out.
 2. Run the check-only formatter and analyzer commands your project configures
    (for example `spotless:check` or `checkstyle:check`, or frontend
    `format:check` and `lint` scripts), including ones not bound to the build

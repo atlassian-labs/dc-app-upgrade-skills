@@ -1,6 +1,6 @@
 ---
 skill: httpclient-to-5-migrate
-skill-sha256: 7fe0487ade56
+skill-sha256: f4f954788f6b
 ---
 
 # Migrate to Apache HttpClient 5
@@ -233,7 +233,8 @@ Migrate response consumption and client lifecycle, not only the request objects.
 
 2. Compare each migrated timeout with the original. For response decoding, test
    non-ASCII bytes with no Content-Type, a header without a charset, and an
-   explicit charset.
+   explicit charset. Run these on the module's classpath including `provided`
+   dependencies; HttpClient 5 needs SLF4J, which the platform supplies.
 3. Build and test with your profiles, for example
    `mvn -pl <module> -am clean verify`.
 4. For a plugin, inspect the built bundle (not a plain library JAR):

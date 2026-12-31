@@ -1,6 +1,6 @@
 ---
 skill: atlaskit-upgrade
-skill-sha256: 90275c14c696
+skill-sha256: 4172742b7619
 ---
 
 # Upgrade Atlaskit packages

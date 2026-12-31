@@ -25,10 +25,20 @@ and fix the `Major Changes` that affect the project's source: removed or renamed
 props, moved entry points, removed exports, and changed hook signatures. The
 installed package types are the final authority.
 
+When the install succeeds without force flags, peer warnings that remain only
+in transitive packages (for example a React range narrower than the host's) are
+reported findings with the direct `@atlaskit/*` dependency that brings them in,
+not blockers. React alignment belongs to `react19-upgrade`.
+
 ## Step 5 — Migrate legacy buttons
 
 When Step 2 found legacy button call sites, follow
-[`button-migration.md`](button-migration.md) after the package upgrade.
+[`button-migration.md`](button-migration.md) after the package upgrade. Never
+leave `@atlaskit/button/new` imports: use the dedicated imports in its table
+(`@atlaskit/button/default/button`, `@atlaskit/button/link`,
+`@atlaskit/button/icon/button`). Before Step 6, rerun the Step 2 scan and
+`grep -rn "TODO: (from codemod)" src`; both must find nothing. Do not leave this
+to Step 8, which may run in another worker.
 
 ## Step 6 — Register the theme exclusion plugin
 

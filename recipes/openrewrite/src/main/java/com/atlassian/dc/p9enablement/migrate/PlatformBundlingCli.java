@@ -58,6 +58,7 @@ public final class PlatformBundlingCli {
 
             BundlePlan fullPlan = JSON.readValue(options.plan.toFile(), BundlePlan.class);
             validateApprovalPlan(options, fullPlan);
+            requireDiscoveryOptionsMatchPlan(options, fullPlan);
             Path approvedPlanPath = output.resolve("bundle-plan.json").toAbsolutePath().normalize();
             if (Files.exists(approvedPlanPath) && Files.isSameFile(approvedPlanPath, options.plan)) {
                 throw new IllegalArgumentException("Approval output must not overwrite the full source plan");
@@ -89,6 +90,7 @@ public final class PlatformBundlingCli {
                 throw new IllegalArgumentException(options.mode + " requires --plan");
             }
             BundlePlan plan = JSON.readValue(options.plan.toFile(), BundlePlan.class);
+            requireDiscoveryOptionsMatchPlan(options, plan);
             PlanValidation validation = validatePlan(options, plan);
 
             if ("check".equals(options.mode)) {
@@ -120,7 +122,63 @@ public final class PlatformBundlingCli {
                 + "--target-product ID --target-version VERSION --target-java-version INTEGER "
                 + "--export-snapshot FILE --maven PATH --plan FILE --output DIR");
         System.err.println("analyze scans the full catalog; --approve-family is only accepted by approve");
+        System.err.println("approve, check and apply read their scope from --plan; repeated discovery options "
+                + "must match it");
         return 3;
+    }
+
+    // Plan-consuming modes take their scope from the plan. Discovery options repeated from the
+    // analyze invocation are accepted when they match it; a different scope needs a new analyze.
+    private static void requireDiscoveryOptionsMatchPlan(final Options options, final BundlePlan plan)
+            throws IOException {
+        if (!options.modules.isEmpty() || !options.embeddedModules.isEmpty()) {
+            List<Path> requested = options.modules.isEmpty() ? List.of(options.workspace) : options.modules;
+            List<Path> given = new ArrayList<>(requested);
+            given.addAll(options.embeddedModules);
+            requireMatch(options.mode, "--module", realPaths(options.workspace, given),
+                    realPaths(options.workspace, plan.modules().stream().map(Path::of).toList()));
+        }
+        if (!options.embeddedModules.isEmpty()) {
+            requireMatch(options.mode, "--embedded-module", realPaths(options.workspace, options.embeddedModules),
+                    realPaths(options.workspace, plan.embeddedModules().stream().map(Path::of).toList()));
+        }
+        if (!options.profiles.isEmpty()) {
+            requireMatch(options.mode, "--profile", java.util.Set.copyOf(options.profiles),
+                    java.util.Set.copyOf(plan.profiles()));
+        }
+        if (!options.targetProduct.isEmpty()) {
+            requireMatch(options.mode, "--target-product", options.targetProduct, plan.targetProduct());
+        }
+        if (!options.targetVersion.isEmpty()) {
+            requireMatch(options.mode, "--target-version", options.targetVersion, plan.targetVersion());
+        }
+        if (options.targetJavaVersion != 0) {
+            requireMatch(options.mode, "--target-java-version", options.targetJavaVersion,
+                    plan.targetJavaVersion());
+        }
+        if (options.exportSnapshot != null) {
+            String recorded = plan.exportEvidence() == null ? null : plan.exportEvidence().source();
+            Path recordedPath = recorded == null || recorded.startsWith("osgi-exports/") || "none".equals(recorded)
+                    ? null : Path.of(recorded).toAbsolutePath().normalize();
+            requireMatch(options.mode, "--export-snapshot", options.exportSnapshot, recordedPath);
+        }
+    }
+
+    private static java.util.Set<Path> realPaths(final Path workspace, final List<Path> paths) throws IOException {
+        java.util.Set<Path> resolved = new java.util.LinkedHashSet<>();
+        for (Path path : paths) {
+            Path absolute = workspace.resolve(path).toAbsolutePath().normalize();
+            resolved.add(Files.exists(absolute) ? absolute.toRealPath() : absolute);
+        }
+        return resolved;
+    }
+
+    private static void requireMatch(final String mode, final String option, final Object given,
+                                     final Object recorded) {
+        if (!given.equals(recorded)) {
+            throw new IllegalArgumentException(mode + " uses the plan; " + option + " " + given
+                    + " does not match the plan (" + recorded + "); rerun analyze for a different scope");
+        }
     }
 
     private static void validateApprovalPlan(final Options options, final BundlePlan plan) throws IOException {
@@ -477,13 +535,8 @@ public final class PlatformBundlingCli {
                 throw new IllegalArgumentException("--workspace is required");
             }
             if (("approve".equals(mode) || "check".equals(mode) || "apply".equals(mode))
-                    && (!modules.isEmpty() || !embeddedModules.isEmpty()
-                    || !profiles.isEmpty() || !targetProduct.isEmpty()
-                    || !targetVersion.isEmpty() || evidenceDirectory != null
-                    || (("check".equals(mode) || "apply".equals(mode))
-                    && (exportSnapshot != null || targetJavaVersion != 0)))) {
-                throw new IllegalArgumentException(mode
-                    + " uses the plan; discovery options are only accepted by analyze or approve");
+                    && evidenceDirectory != null) {
+                throw new IllegalArgumentException(mode + " uses the plan; --evidence-dir is only accepted by analyze");
             }
             if (!"approve".equals(mode) && !approveFamilies.isEmpty()) {
                 throw new IllegalArgumentException("--approve-family is only supported by approve");

@@ -352,7 +352,7 @@ class BundleDependencyAnalyzerTest {
         Path maven = fakeMaven(module);
 
         BundlePlan plan = BundleDependencyAnalyzer.analyze(
-                workspace, List.of(module), List.of(), "jira", "12.0.0-m0204", List.of(), List.of("gson"),
+                workspace, List.of(module), List.of(), "jira", "12.0.0", List.of(), List.of("gson"),
                 maven.toString(), workspace.resolve("evidence"));
 
         assertTrue(plan.sourceEvidence().isEmpty());
@@ -376,11 +376,11 @@ class BundleDependencyAnalyzerTest {
                 "org.apache.commons.text", "org.json");
         Path confluenceEvidence = writeSnapshot(workspace, "confluence", "11.0.0-beta3", packages,
                 packages.stream().map(packageName -> export(packageName, "1.0.0")).toList());
-        Path jiraEvidence = writeSnapshot(workspace, "jira", "12.0.0-m0204", packages, List.of());
+        Path jiraEvidence = writeSnapshot(workspace, "jira", "12.0.0", packages, List.of());
 
         BundlePlan confluence = analyzeWithSnapshot(workspace, module, families, "confluence", "11.0.0-beta3",
                 confluenceEvidence);
-        BundlePlan jira = analyzeWithSnapshot(workspace, module, families, "jira", "12.0.0-m0204",
+        BundlePlan jira = analyzeWithSnapshot(workspace, module, families, "jira", "12.0.0",
                 jiraEvidence);
 
         assertTrue(confluence.operations().isEmpty());
@@ -400,12 +400,12 @@ class BundleDependencyAnalyzerTest {
                 final class Usage { SyndFeedImpl feed; }
                 """);
         List<String> packages = List.of("com.rometools.rome.feed.synd", "com.rometools.utils", "org.jdom2");
-        Path evidence = writeSnapshot(workspace, "jira", "12.0.0-m0204", packages,
+        Path evidence = writeSnapshot(workspace, "jira", "12.0.0", packages,
                 List.of(export("com.rometools.rome.feed.synd", "1.0.0"), export("com.rometools.utils", "1.0.0"),
                         export("org.jdom2", "1.0.0")));
 
         BundlePlan plan = analyzeWithSnapshot(workspace, module, List.of("rome"), "jira",
-                "12.0.0-m0204", evidence);
+                "12.0.0", evidence);
 
         assertTrue(plan.operations().isEmpty());
         assertEquals(List.of("com.rometools:rome"), plan.dependencyClassifications().stream()
@@ -423,10 +423,10 @@ class BundleDependencyAnalyzerTest {
         List<String> packages = List.of("com.rometools.rome.feed.synd", "com.rometools.utils", "org.jdom2");
         List<OsgiExportCatalog.Export> exports = List.of(export("com.rometools.utils", "1.0.0"),
                 export("org.jdom2", "1.0.0"));
-        Path evidence = writeSnapshot(workspace, "jira", "12.0.0-m0204", packages, exports);
+        Path evidence = writeSnapshot(workspace, "jira", "12.0.0", packages, exports);
 
         BundlePlan plan = analyzeWithSnapshot(workspace, module, List.of("rome"), "jira",
-                "12.0.0-m0204", evidence);
+                "12.0.0", evidence);
 
         assertEquals(List.of("com.rometools:rome", "com.rometools:rome-utils", "org.jdom:jdom2"),
                 plan.dependencyClassifications().stream().map(BundlePlan.DependencyClassification::coordinate).toList());
@@ -445,11 +445,11 @@ class BundleDependencyAnalyzerTest {
                 import com.google.gson.Gson;
                 final class Usage { Gson gson; }
                 """);
-        Path evidence = writeSnapshot(workspace, "jira", "12.0.0-m0204",
+        Path evidence = writeSnapshot(workspace, "jira", "12.0.0",
                 List.of("com.google.gson"), List.of(export("com.google.gson", "2.14.0")));
 
         BundlePlan plan = analyzeWithSnapshot(workspace, module, List.of("gson"), "jira",
-                "12.0.0-m0204", evidence);
+                "12.0.0", evidence);
 
         assertEquals(BundlePlan.DependencyClassificationStatus.ALREADY_BUNDLED,
                 plan.dependencyClassifications().getFirst().status());
@@ -471,11 +471,11 @@ class BundleDependencyAnalyzerTest {
                 import com.google.gson.Gson;
                 final class Usage { Gson gson; }
                 """);
-        Path evidence = writeSnapshot(workspace, "jira", "12.0.0-m0204",
+        Path evidence = writeSnapshot(workspace, "jira", "12.0.0",
                 List.of("com.google.gson"), List.of(export("com.google.gson", "2.14.0")));
 
         BundlePlan plan = analyzeWithSnapshot(workspace, module, List.of("gson"), "jira",
-                "12.0.0-m0204", evidence);
+                "12.0.0", evidence);
 
         assertTrue(plan.unresolved().stream().anyMatch(reason -> reason.contains("constrained Import-Package")));
         assertEquals(BundlePlan.DependencyClassificationStatus.UNCERTAIN,
@@ -583,6 +583,237 @@ class BundleDependencyAnalyzerTest {
                         "unsupported: org.apache.html.dom usage has no supported bundling repair"))));
     }
 
+    @Test
+    void jcipAnnotationsAreBundledForJiraTwelveAndLeftToATargetThatExportsThem(@TempDir Path workspace)
+            throws Exception {
+        Path module = createModule(workspace, "plugin", "", "", "");
+        writeSource(module, "Usage.java", """
+                import net.jcip.annotations.GuardedBy;
+                @net.jcip.annotations.ThreadSafe
+                class Usage { @GuardedBy("this") int value; }
+                """);
+
+        // No snapshot override: the published Jira evidence itself must cover the package.
+        BundlePlan hidden = BundleDependencyAnalyzer.analyze(workspace, List.of(module), List.of(), "jira",
+                "12.0.0", List.of(), List.of("jcip-annotations"), fakeMaven(module).toString(),
+                workspace.resolve("evidence"), null, 25);
+        assertTrue(hidden.unresolved().isEmpty(), hidden.unresolved().toString());
+        assertEquals("needs-bundling", hidden.dependencyClassifications().getFirst().status());
+        assertEquals("1.0", hidden.operations().stream()
+                .filter(operation -> operation.action() == BundlePlan.Action.ADD_DEPENDENCY
+                        && operation.coordinate().equals("net.jcip:jcip-annotations"))
+                .findFirst().orElseThrow().version());
+
+        Path exported = writeSnapshot(workspace, "jira", "12.0.0", List.of("net.jcip.annotations"),
+                List.of(export("net.jcip.annotations", "1.0")));
+        BundlePlan provided = analyzeWithSnapshot(workspace, module, List.of("jcip-annotations"),
+                "jira", "12.0.0", exported);
+        assertEquals("provided-by-target", provided.dependencyClassifications().getFirst().status());
+        assertTrue(provided.operations().isEmpty(), provided.operations().toString());
+    }
+
+    @Test
+    void pool2UsesTargetEvidenceAndPreservesDependencyVersions(@TempDir Path workspace) throws Exception {
+        for (String scope : List.of("missing", "provided", "compile")) {
+            String declared = scope.equals("missing") ? ""
+                    : dependency("org.apache.commons", "commons-pool2", "2.11.1", scope);
+            Path module = createModule(workspace, scope, declared, "", declared);
+            writeSource(module, "Usage.java", """
+                    import org.apache.commons.pool2.impl.GenericObjectPool;
+                    import org.apache.commons.pool2.PooledObjectFactory;
+                    class Usage { GenericObjectPool<?> pool; PooledObjectFactory<?> factory; }
+                    """);
+            Path snapshot = writeSnapshot(workspace, "jira", "12.0.0",
+                    List.of("org.apache.commons.pool2", "org.apache.commons.pool2.impl"), List.of());
+            BundlePlan plan = analyzeWithSnapshot(workspace, module, List.of("commons-pool2"),
+                    "jira", "12.0.0", snapshot);
+            assertTrue(plan.unresolved().isEmpty(), plan.unresolved().toString());
+            assertEquals(scope.equals("compile") ? "already-bundled" : "needs-bundling",
+                    plan.dependencyClassifications().getFirst().status());
+            assertEquals(scope.equals("missing"), hasOperation(plan, BundlePlan.Action.ADD_DEPENDENCY,
+                    "org.apache.commons:commons-pool2"));
+            assertEquals(scope.equals("provided"), hasOperation(plan, BundlePlan.Action.SET_COMPILE_SCOPE,
+                    "org.apache.commons:commons-pool2"));
+            if (!scope.equals("compile")) {
+                var dependencyOperation = plan.operations().stream()
+                        .filter(operation -> operation.coordinate().equals("org.apache.commons:commons-pool2"))
+                        .findFirst().orElseThrow();
+                assertEquals(scope.equals("missing") ? "2.12.1" : "2.11.1", dependencyOperation.version());
+            }
+
+            Path exported = writeSnapshot(workspace, "jira", "12.0.0",
+                    List.of("org.apache.commons.pool2", "org.apache.commons.pool2.impl"),
+                    List.of(export("org.apache.commons.pool2", "2.12.1"),
+                            export("org.apache.commons.pool2.impl", "2.12.1")));
+            BundlePlan targetProvided = analyzeWithSnapshot(workspace, module, List.of("commons-pool2"),
+                    "jira", "12.0.0", exported);
+            assertEquals(scope.equals("compile") ? "already-bundled" : "provided-by-target",
+                    targetProvided.dependencyClassifications().getFirst().status());
+            assertFalse(hasOperation(targetProvided, BundlePlan.Action.ADD_DEPENDENCY,
+                    "org.apache.commons:commons-pool2"));
+            assertFalse(hasOperation(targetProvided, BundlePlan.Action.SET_COMPILE_SCOPE,
+                    "org.apache.commons:commons-pool2"));
+        }
+    }
+
+    @Test
+    void pool2OnlyOptionalizesUnusedCglibAndLeavesPool2PackagesAlone(@TempDir Path workspace) throws Exception {
+        String dependency = dependency("org.apache.commons", "commons-pool2", "2.12.1", "compile");
+        Path module = createModule(workspace, "plugin", dependency, "", dependency);
+        String pom = pomWithPlugin(dependency,
+                "<configuration><instructions><Import-Package>*</Import-Package></instructions></configuration>");
+        Files.writeString(module.resolve("pom.xml"), pom);
+        Files.writeString(module.resolve("effective-pom.xml"), pom);
+        writeSource(module, "Usage.java", """
+                import org.apache.commons.pool2.impl.GenericObjectPool;
+                class Usage { GenericObjectPool<?> pool; }
+                """);
+        Path snapshot = writeSnapshot(workspace, "jira", "12.0.0",
+                List.of("org.apache.commons.pool2.impl"), List.of());
+        BundlePlan plan = analyzeWithSnapshot(workspace, module, List.of("commons-pool2"),
+                "jira", "12.0.0", snapshot);
+        assertTrue(plan.unresolved().isEmpty(), plan.unresolved().toString());
+        assertEquals(List.of("net.sf.cglib.proxy.*"), plan.operations().stream()
+                .filter(operation -> operation.action() == BundlePlan.Action.APPEND_OPTIONAL_IMPORT)
+                .map(BundlePlan.DependencyOperation::artifactId).toList());
+    }
+
+    @Test
+    void pool1IsNotPool2AndCglibIsBlockedAcrossModuleFiles(@TempDir Path workspace) throws Exception {
+        Path module = createModule(workspace, "plugin", "", "", "");
+        writeSource(module, "Usage.java", """
+                import org.apache.commons.pool.ObjectPool;
+                class Usage { ObjectPool pool; }
+                """);
+        BundlePlan pool1 = analyze(workspace, module, List.of("commons-pool2"));
+        assertTrue(pool1.sourceEvidence().isEmpty());
+        assertTrue(pool1.operations().isEmpty());
+        writeSource(module, "Usage.java", """
+                import org.apache.commons.pool2.impl.GenericObjectPool;
+                class Usage { GenericObjectPool<?> pool; }
+                """);
+        for (String extra : List.of("org.apache.commons.pool2.proxy.CglibProxySource",
+                "org.apache.commons.pool2.proxy.*", "net.sf.cglib.proxy.Enhancer")) {
+            writeSource(module, "ProxyUsage.java", "import " + extra + "; class ProxyUsage {}\n");
+            BundlePlan plan = analyze(workspace, module, List.of("commons-pool2"));
+            assertTrue(plan.unresolved().stream().anyMatch(reason -> reason.contains("CGLIB")), extra);
+            assertFalse(hasOperation(plan, BundlePlan.Action.ADD_DEPENDENCY, "org.apache.commons:commons-pool2"));
+        }
+    }
+
+    @Test
+    void utilConcurrentIsBundledForJiraTwelveWithItsAnnotationImportsOptional(@TempDir Path workspace)
+            throws Exception {
+        Path module = createModule(workspace, "plugin", "", "", "");
+        String pom = pomWithPlugin("", "<configuration/>");
+        Files.writeString(module.resolve("pom.xml"), pom);
+        Files.writeString(module.resolve("effective-pom.xml"), pom);
+        writeSource(module, "Earlier.java", """
+                import com.atlassian.util.concurrent.LazyReference;
+                class Earlier { LazyReference<String> otherLibrary; }
+                """);
+        assertTrue(publishedJiraEvidence(workspace, module).sourceEvidence().isEmpty());
+
+        writeSource(module, "Usage.java", """
+                import io.atlassian.util.concurrent.LazyReference;
+                import io.atlassian.util.concurrent.atomic.AtomicReference;
+                class Usage { LazyReference<String> lazy; AtomicReference<String> reference; }
+                """);
+        BundlePlan plan = publishedJiraEvidence(workspace, module);
+        assertTrue(plan.unresolved().isEmpty(), plan.unresolved().toString());
+        assertEquals("needs-bundling", plan.dependencyClassifications().getFirst().status());
+        assertEquals("5.0.4", plan.operations().stream()
+                .filter(operation -> operation.action() == BundlePlan.Action.ADD_DEPENDENCY
+                        && operation.coordinate().equals("io.atlassian.util.concurrent:atlassian-util-concurrent"))
+                .findFirst().orElseThrow().version());
+        assertEquals(List.of("javax.annotation.*", "net.jcip.annotations.*"), plan.operations().stream()
+                .filter(operation -> operation.action() == BundlePlan.Action.APPEND_OPTIONAL_IMPORT)
+                .map(BundlePlan.DependencyOperation::artifactId).toList());
+
+        Path exported = writeSnapshot(workspace, "jira", "12.0.0",
+                List.of("io.atlassian.util.concurrent", "io.atlassian.util.concurrent.atomic"),
+                List.of(export("io.atlassian.util.concurrent", "5.0.4"),
+                        export("io.atlassian.util.concurrent.atomic", "5.0.4")));
+        BundlePlan provided = analyzeWithSnapshot(workspace, module, List.of("atlassian-util-concurrent"),
+                "jira", "12.0.0", exported);
+        assertEquals("provided-by-target", provided.dependencyClassifications().getFirst().status());
+        assertTrue(provided.operations().isEmpty(), provided.operations().toString());
+    }
+
+    @Test
+    void utilConcurrentKeepsADeclaredVersionAndExistingImportClauses(@TempDir Path workspace) throws Exception {
+        String declared = dependency("io.atlassian.util.concurrent", "atlassian-util-concurrent", "4.1.5", "provided");
+        Path module = createModule(workspace, "plugin", declared, "", declared);
+        String imports = "javax.*;resolution:=optional,*";
+        String pom = pomWithPlugin(declared, "<configuration><instructions><Import-Package>" + imports
+                + "</Import-Package></instructions></configuration>");
+        Files.writeString(module.resolve("pom.xml"), pom);
+        Files.writeString(module.resolve("effective-pom.xml"), pom);
+        writeSource(module, "Usage.java", """
+                import io.atlassian.util.concurrent.LazyReference;
+                class Usage { LazyReference<String> lazy; }
+                """);
+        BundlePlan plan = publishedJiraEvidence(workspace, module);
+        assertTrue(plan.unresolved().isEmpty(), plan.unresolved().toString());
+        assertEquals("4.1.5", plan.operations().stream()
+                .filter(operation -> operation.action() == BundlePlan.Action.SET_COMPILE_SCOPE)
+                .findFirst().orElseThrow().version());
+        // An existing clause stays as written; the patterns go before the bare wildcard.
+        assertEquals("javax.*;resolution:=optional,javax.annotation.*;resolution:=optional,"
+                        + "net.jcip.annotations.*;resolution:=optional,*",
+                BundlePlatformDependenciesRecipe.migrateImports(imports, plan.operations()));
+    }
+
+    @Test
+    void velocityToolsAreBundledForJiraTwelveWithCommonsLangForTheEscapeTool(@TempDir Path workspace)
+            throws Exception {
+        Path module = createModule(workspace, "plugin", "", "", "");
+        String pom = pomWithPlugin("", "<configuration/>");
+        Files.writeString(module.resolve("pom.xml"), pom);
+        Files.writeString(module.resolve("effective-pom.xml"), pom);
+        writeSource(module, "Sorting.java", """
+                import org.apache.velocity.tools.generic.SortTool;
+                class Sorting { Object sorter = new SortTool(); }
+                """);
+        BundlePlan sorting = publishedJiraEvidence(workspace, module, "velocity-tools");
+        assertTrue(sorting.unresolved().isEmpty(), sorting.unresolved().toString());
+        assertEquals(List.of("needs-bundling"), sorting.dependencyClassifications().stream()
+                .map(BundlePlan.DependencyClassification::status).toList());
+        assertEquals("1.4", sorting.operations().stream()
+                .filter(operation -> operation.action() == BundlePlan.Action.ADD_DEPENDENCY
+                        && operation.coordinate().equals("velocity-tools:velocity-tools-generic"))
+                .findFirst().orElseThrow().version());
+        assertFalse(hasOperation(sorting, BundlePlan.Action.ADD_DEPENDENCY, "commons-lang:commons-lang"));
+        assertEquals(List.of("org.apache.commons.beanutils.*", "org.apache.commons.lang.*"),
+                sorting.operations().stream()
+                        .filter(operation -> operation.action() == BundlePlan.Action.APPEND_OPTIONAL_IMPORT)
+                        .map(BundlePlan.DependencyOperation::artifactId).toList());
+
+        writeSource(module, "Escaping.java", """
+                import org.apache.velocity.tools.generic.EscapeTool;
+                class Escaping { Object esc = new EscapeTool(); }
+                """);
+        BundlePlan escaping = publishedJiraEvidence(workspace, module, "velocity-tools");
+        assertTrue(escaping.unresolved().isEmpty(), escaping.unresolved().toString());
+        assertEquals(List.of("needs-bundling", "needs-bundling"), escaping.dependencyClassifications().stream()
+                .map(BundlePlan.DependencyClassification::status).toList());
+        assertEquals("2.6", escaping.operations().stream()
+                .filter(operation -> operation.action() == BundlePlan.Action.ADD_DEPENDENCY
+                        && operation.coordinate().equals("commons-lang:commons-lang"))
+                .findFirst().orElseThrow().version());
+    }
+
+    /** No snapshot override: the published Jira evidence itself must cover the family's packages. */
+    private static BundlePlan publishedJiraEvidence(Path workspace, Path module) throws Exception {
+        return publishedJiraEvidence(workspace, module, "atlassian-util-concurrent");
+    }
+
+    private static BundlePlan publishedJiraEvidence(Path workspace, Path module, String family) throws Exception {
+        return BundleDependencyAnalyzer.analyze(workspace, List.of(module), List.of(), "jira", "12.0.0",
+                List.of(), List.of(family), fakeMaven(module).toString(),
+                workspace.resolve("evidence"), null, 25);
+    }
+
     private static BundlePlan analyze(Path workspace, Path module, List<String> families) throws Exception {
         return analyze(workspace, module, families, List.of());
     }
@@ -627,7 +858,7 @@ class BundleDependencyAnalyzerTest {
             throws Exception {
         Path maven = fakeMaven(module);
         return BundleDependencyAnalyzer.analyze(
-                workspace, List.of(module), embedded, "jira", "12.0.0-m0204", List.of("platform-9"), families,
+                workspace, List.of(module), embedded, "jira", "12.0.0", List.of("platform-9"), families,
                 maven.toString(), workspace.resolve("evidence"));
     }
 

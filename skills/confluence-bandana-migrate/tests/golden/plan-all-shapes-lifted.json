@@ -1,0 +1,1184 @@
+{
+  "schema": "confluence-bandana-plan/1",
+  "revision": "a484abd2",
+  "toolVersion": "0.1.0",
+  "module": "module",
+  "scan": null,
+  "decisionsFile": null,
+  "status": "applicable",
+  "statusReasons": [
+    "bandana-findings"
+  ],
+  "dependencies": [],
+  "gaps": [],
+  "sourceOnly": false,
+  "jarScanned": false,
+  "holds": [],
+  "generation": {
+    "available": true,
+    "heldBy": [],
+    "existingConversion": []
+  },
+  "releaseMode": {
+    "id": "release-mode@module",
+    "value": "bridge",
+    "source": "default",
+    "blockedBy": null
+  },
+  "build": {
+    "confluenceCompile": "10.2.15",
+    "compilerRelease": 21,
+    "pluginKey": "com.example.teamboard",
+    "springScanner": true,
+    "unitTests": false,
+    "bandanaImports": [
+      {
+        "package": "com.atlassian.bandana",
+        "resolution": "mandatory",
+        "decidedBy": "*"
+      },
+      {
+        "package": "com.atlassian.confluence.setup.bandana",
+        "resolution": "mandatory",
+        "decidedBy": "*"
+      }
+    ],
+    "pom": "pom.xml"
+  },
+  "sites": [
+    {
+      "id": "app-class:com.example.teamboard.layouts/com.example.teamboard.board.layout",
+      "kind": "data",
+      "rule": "custom-context",
+      "secondary": [
+        "global-simple"
+      ],
+      "contextKind": "app-class",
+      "namespace": "com.example.teamboard.layouts",
+      "key": "com.example.teamboard.board.layout",
+      "valueType": "java.lang.String",
+      "valueTypes": [
+        "java.lang.String"
+      ],
+      "destination": {
+        "store": "plugin-settings",
+        "namespace": "com.example.teamboard.layouts",
+        "key": "com.example.teamboard.board.layout",
+        "owner": null
+      },
+      "handling": "transform",
+      "coveredByTask": true,
+      "applyNow": true,
+      "heldBy": [],
+      "decisions": [
+        "context-string@app-class:com.example.teamboard.layouts/com.example.teamboard.board.layout"
+      ],
+      "warnings": [],
+      "reads": [
+        "F14"
+      ],
+      "writes": [],
+      "classes": [
+        "com.example.teamboard.BoardStore",
+        "com.example.teamboard.BoardLayoutContext"
+      ],
+      "findings": [
+        "F14"
+      ],
+      "copy": {
+        "readMode": "app-context",
+        "readContext": "com.example.teamboard.layouts",
+        "targetNamespace": "com.example.teamboard.layouts",
+        "targetKey": "com.example.teamboard.board.layout",
+        "sourceKey": "com.example.teamboard.board.layout",
+        "keyMode": "literal",
+        "spaceLoop": false,
+        "expected": "STRING",
+        "codec": null,
+        "appContext": {
+          "class": "com.example.teamboard.BoardLayoutContext",
+          "construction": "new com.example.teamboard.BoardLayoutContext()"
+        },
+        "fallbackGlobal": false,
+        "problem": null
+      },
+      "reason": null,
+      "codeKeys": []
+    },
+    {
+      "id": "code:com.example.teamboard.BoardRecordUsage/-",
+      "kind": "code",
+      "rule": "bandana-type-no-data",
+      "secondary": [],
+      "contextKind": null,
+      "namespace": null,
+      "key": null,
+      "valueType": null,
+      "valueTypes": [],
+      "destination": null,
+      "handling": "transform",
+      "coveredByTask": false,
+      "applyNow": true,
+      "heldBy": [],
+      "decisions": [],
+      "warnings": [],
+      "reads": [],
+      "writes": [],
+      "classes": [
+        "com.example.teamboard.BoardRecordUsage"
+      ],
+      "findings": [
+        "F2"
+      ],
+      "copy": null,
+      "reason": null,
+      "codeKeys": []
+    },
+    {
+      "id": "global:_GLOBAL/com.example.teamboard.columns",
+      "kind": "data",
+      "rule": "string-collection",
+      "secondary": [
+        "acquisition"
+      ],
+      "contextKind": "global",
+      "namespace": "_GLOBAL",
+      "key": "com.example.teamboard.columns",
+      "valueType": "java.util.List<java.lang.String>",
+      "valueTypes": [
+        "java.util.List<java.lang.String>"
+      ],
+      "destination": {
+        "store": "plugin-settings",
+        "namespace": "_GLOBAL",
+        "key": "com.example.teamboard.columns",
+        "owner": null
+      },
+      "handling": "transform",
+      "coveredByTask": true,
+      "applyNow": true,
+      "heldBy": [],
+      "decisions": [
+        "key-prefix@global:_GLOBAL/com.example.teamboard.columns"
+      ],
+      "warnings": [],
+      "reads": [
+        "F8"
+      ],
+      "writes": [],
+      "classes": [
+        "com.example.teamboard.BoardSettings"
+      ],
+      "findings": [
+        "F8"
+      ],
+      "copy": {
+        "readMode": "exact-global",
+        "readContext": "_GLOBAL",
+        "targetNamespace": "_GLOBAL",
+        "targetKey": "com.example.teamboard.columns",
+        "sourceKey": "com.example.teamboard.columns",
+        "keyMode": "literal",
+        "spaceLoop": false,
+        "expected": "STRING_LIST",
+        "codec": null,
+        "appContext": null,
+        "fallbackGlobal": false,
+        "problem": null
+      },
+      "reason": null,
+      "codeKeys": []
+    },
+    {
+      "id": "global:_GLOBAL/com.example.teamboard.enabled",
+      "kind": "data",
+      "rule": "global-simple",
+      "secondary": [
+        "acquisition"
+      ],
+      "contextKind": "global",
+      "namespace": "_GLOBAL",
+      "key": "com.example.teamboard.enabled",
+      "valueType": "java.lang.Boolean",
+      "valueTypes": [
+        "java.lang.Boolean"
+      ],
+      "destination": {
+        "store": "plugin-settings",
+        "namespace": "_GLOBAL",
+        "key": "com.example.teamboard.enabled",
+        "owner": null
+      },
+      "handling": "transform",
+      "coveredByTask": true,
+      "applyNow": true,
+      "heldBy": [],
+      "decisions": [
+        "key-prefix@global:_GLOBAL/com.example.teamboard.enabled"
+      ],
+      "warnings": [],
+      "reads": [
+        "F7"
+      ],
+      "writes": [],
+      "classes": [
+        "com.example.teamboard.BoardSettings"
+      ],
+      "findings": [
+        "F7"
+      ],
+      "copy": {
+        "readMode": "exact-global",
+        "readContext": "_GLOBAL",
+        "targetNamespace": "_GLOBAL",
+        "targetKey": "com.example.teamboard.enabled",
+        "sourceKey": "com.example.teamboard.enabled",
+        "keyMode": "literal",
+        "spaceLoop": false,
+        "expected": "BOOLEAN",
+        "codec": null,
+        "appContext": null,
+        "fallbackGlobal": false,
+        "problem": null
+      },
+      "reason": null,
+      "codeKeys": []
+    },
+    {
+      "id": "global:_GLOBAL/com.example.teamboard.labels",
+      "kind": "data",
+      "rule": "string-collection",
+      "secondary": [
+        "acquisition"
+      ],
+      "contextKind": "global",
+      "namespace": "_GLOBAL",
+      "key": "com.example.teamboard.labels",
+      "valueType": "java.util.Map<java.lang.String,java.lang.String>",
+      "valueTypes": [
+        "java.util.Map<java.lang.String,java.lang.String>"
+      ],
+      "destination": {
+        "store": "plugin-settings",
+        "namespace": "_GLOBAL",
+        "key": "com.example.teamboard.labels",
+        "owner": null
+      },
+      "handling": "transform",
+      "coveredByTask": true,
+      "applyNow": true,
+      "heldBy": [],
+      "decisions": [
+        "key-prefix@global:_GLOBAL/com.example.teamboard.labels"
+      ],
+      "warnings": [],
+      "reads": [
+        "F9"
+      ],
+      "writes": [],
+      "classes": [
+        "com.example.teamboard.BoardSettings"
+      ],
+      "findings": [
+        "F9"
+      ],
+      "copy": {
+        "readMode": "exact-global",
+        "readContext": "_GLOBAL",
+        "targetNamespace": "_GLOBAL",
+        "targetKey": "com.example.teamboard.labels",
+        "sourceKey": "com.example.teamboard.labels",
+        "keyMode": "literal",
+        "spaceLoop": false,
+        "expected": "STRING_MAP",
+        "codec": null,
+        "appContext": null,
+        "fallbackGlobal": false,
+        "problem": null
+      },
+      "reason": null,
+      "codeKeys": []
+    },
+    {
+      "id": "global:_GLOBAL/com.example.teamboard.layout",
+      "kind": "data",
+      "rule": "xstream-class",
+      "secondary": [
+        "acquisition"
+      ],
+      "contextKind": "global",
+      "namespace": "_GLOBAL",
+      "key": "com.example.teamboard.layout",
+      "valueType": "com.example.teamboard.BoardLayout",
+      "valueTypes": [
+        "com.example.teamboard.BoardLayout"
+      ],
+      "destination": {
+        "store": "plugin-settings",
+        "namespace": "_GLOBAL",
+        "key": "com.example.teamboard.layout",
+        "owner": null
+      },
+      "handling": "transform",
+      "coveredByTask": true,
+      "applyNow": true,
+      "heldBy": [],
+      "decisions": [
+        "value-format@global:_GLOBAL/com.example.teamboard.layout",
+        "key-prefix@global:_GLOBAL/com.example.teamboard.layout"
+      ],
+      "warnings": [],
+      "reads": [
+        "F10"
+      ],
+      "writes": [],
+      "classes": [
+        "com.example.teamboard.BoardSettings"
+      ],
+      "findings": [
+        "F10"
+      ],
+      "copy": {
+        "readMode": "exact-global",
+        "readContext": "_GLOBAL",
+        "targetNamespace": "_GLOBAL",
+        "targetKey": "com.example.teamboard.layout",
+        "sourceKey": "com.example.teamboard.layout",
+        "keyMode": "literal",
+        "spaceLoop": false,
+        "expected": "CONVERTED",
+        "codec": {
+          "type": "com.example.teamboard.BoardLayout",
+          "encode": "com.example.teamboard.BoardLayout#toText",
+          "decode": "com.example.teamboard.BoardLayout#parse"
+        },
+        "appContext": null,
+        "fallbackGlobal": false,
+        "problem": null
+      },
+      "reason": null,
+      "codeKeys": []
+    },
+    {
+      "id": "global:_GLOBAL/com.example.teamboard.title",
+      "kind": "data",
+      "rule": "global-simple",
+      "secondary": [
+        "acquisition"
+      ],
+      "contextKind": "global",
+      "namespace": "_GLOBAL",
+      "key": "com.example.teamboard.title",
+      "valueType": "java.lang.String",
+      "valueTypes": [
+        "java.lang.String"
+      ],
+      "destination": {
+        "store": "plugin-settings",
+        "namespace": "_GLOBAL",
+        "key": "com.example.teamboard.title",
+        "owner": null
+      },
+      "handling": "transform",
+      "coveredByTask": true,
+      "applyNow": true,
+      "heldBy": [],
+      "decisions": [
+        "key-prefix@global:_GLOBAL/com.example.teamboard.title"
+      ],
+      "warnings": [],
+      "reads": [
+        "F6"
+      ],
+      "writes": [],
+      "classes": [
+        "com.example.teamboard.BoardSettings"
+      ],
+      "findings": [
+        "F6"
+      ],
+      "copy": {
+        "readMode": "exact-global",
+        "readContext": "_GLOBAL",
+        "targetNamespace": "_GLOBAL",
+        "targetKey": "com.example.teamboard.title",
+        "sourceKey": "com.example.teamboard.title",
+        "keyMode": "literal",
+        "spaceLoop": false,
+        "expected": "STRING",
+        "codec": null,
+        "appContext": null,
+        "fallbackGlobal": false,
+        "problem": null
+      },
+      "reason": null,
+      "codeKeys": []
+    },
+    {
+      "id": "named:com.example.teamboard.boards/com.example.teamboard.board.<runtime>",
+      "kind": "data",
+      "rule": "custom-context",
+      "secondary": [
+        "long-key",
+        "global-simple",
+        "fallback-read"
+      ],
+      "contextKind": "named",
+      "namespace": "com.example.teamboard.boards",
+      "key": "com.example.teamboard.board.<runtime>",
+      "valueType": "java.lang.String",
+      "valueTypes": [
+        "java.lang.String"
+      ],
+      "destination": {
+        "store": "plugin-settings",
+        "namespace": "com.example.teamboard.boards",
+        "key": "com.example.teamboard.board.<runtime>",
+        "owner": null
+      },
+      "handling": "transform",
+      "coveredByTask": true,
+      "applyNow": true,
+      "heldBy": [],
+      "decisions": [
+        "context-string@named:com.example.teamboard.boards/com.example.teamboard.board.<runtime>",
+        "key-scheme@named:com.example.teamboard.boards/com.example.teamboard.board.<runtime>"
+      ],
+      "warnings": [],
+      "reads": [
+        "F13"
+      ],
+      "writes": [],
+      "classes": [
+        "com.example.teamboard.BoardStore"
+      ],
+      "findings": [
+        "F13"
+      ],
+      "copy": {
+        "readMode": "own",
+        "readContext": "com.example.teamboard.boards",
+        "targetNamespace": "com.example.teamboard.boards",
+        "targetKey": "com.example.teamboard.board.",
+        "sourceKey": "com.example.teamboard.board.",
+        "keyMode": "listed-prefix",
+        "spaceLoop": false,
+        "expected": "STRING",
+        "codec": null,
+        "appContext": null,
+        "fallbackGlobal": true,
+        "problem": null
+      },
+      "reason": null,
+      "codeKeys": []
+    },
+    {
+      "id": "named:com.example.teamboard.boards/com.example.teamboard.board.owner",
+      "kind": "data",
+      "rule": "custom-context",
+      "secondary": [
+        "global-simple",
+        "fallback-read"
+      ],
+      "contextKind": "named",
+      "namespace": "com.example.teamboard.boards",
+      "key": "com.example.teamboard.board.owner",
+      "valueType": "java.lang.String",
+      "valueTypes": [
+        "java.lang.String"
+      ],
+      "destination": {
+        "store": "plugin-settings",
+        "namespace": "com.example.teamboard.boards",
+        "key": "com.example.teamboard.board.owner",
+        "owner": null
+      },
+      "handling": "transform",
+      "coveredByTask": true,
+      "applyNow": true,
+      "heldBy": [],
+      "decisions": [
+        "context-string@named:com.example.teamboard.boards/com.example.teamboard.board.owner"
+      ],
+      "warnings": [],
+      "reads": [
+        "F11"
+      ],
+      "writes": [],
+      "classes": [
+        "com.example.teamboard.BoardStore"
+      ],
+      "findings": [
+        "F11"
+      ],
+      "copy": {
+        "readMode": "own",
+        "readContext": "com.example.teamboard.boards",
+        "targetNamespace": "com.example.teamboard.boards",
+        "targetKey": "com.example.teamboard.board.owner",
+        "sourceKey": "com.example.teamboard.board.owner",
+        "keyMode": "literal",
+        "spaceLoop": false,
+        "expected": "STRING",
+        "codec": null,
+        "appContext": null,
+        "fallbackGlobal": true,
+        "problem": null
+      },
+      "reason": null,
+      "codeKeys": []
+    },
+    {
+      "id": "no-parent:com.example.teamboard.archive/com.example.teamboard.archive.owner",
+      "kind": "data",
+      "rule": "custom-context",
+      "secondary": [
+        "global-simple"
+      ],
+      "contextKind": "no-parent",
+      "namespace": "com.example.teamboard.archive",
+      "key": "com.example.teamboard.archive.owner",
+      "valueType": "java.lang.String",
+      "valueTypes": [
+        "java.lang.String"
+      ],
+      "destination": {
+        "store": "plugin-settings",
+        "namespace": "com.example.teamboard.archive",
+        "key": "com.example.teamboard.archive.owner",
+        "owner": null
+      },
+      "handling": "transform",
+      "coveredByTask": true,
+      "applyNow": true,
+      "heldBy": [],
+      "decisions": [
+        "context-string@no-parent:com.example.teamboard.archive/com.example.teamboard.archive.owner"
+      ],
+      "warnings": [],
+      "reads": [
+        "F12"
+      ],
+      "writes": [],
+      "classes": [
+        "com.example.teamboard.BoardStore"
+      ],
+      "findings": [
+        "F12"
+      ],
+      "copy": {
+        "readMode": "own",
+        "readContext": "com.example.teamboard.archive",
+        "targetNamespace": "com.example.teamboard.archive",
+        "targetKey": "com.example.teamboard.archive.owner",
+        "sourceKey": "com.example.teamboard.archive.owner",
+        "keyMode": "literal",
+        "spaceLoop": false,
+        "expected": "STRING",
+        "codec": null,
+        "appContext": null,
+        "fallbackGlobal": false,
+        "problem": null
+      },
+      "reason": null,
+      "codeKeys": []
+    },
+    {
+      "id": "space:<space key>/com.example.teamboard.space.title",
+      "kind": "data",
+      "rule": "space-simple",
+      "secondary": [
+        "global-simple",
+        "fallback-read"
+      ],
+      "contextKind": "space",
+      "namespace": "<space key>",
+      "key": "com.example.teamboard.space.title",
+      "valueType": "java.lang.String",
+      "valueTypes": [
+        "java.lang.String"
+      ],
+      "destination": {
+        "store": "plugin-settings",
+        "namespace": "<space key>",
+        "key": "com.example.teamboard.space.title",
+        "owner": null
+      },
+      "handling": "transform",
+      "coveredByTask": true,
+      "applyNow": true,
+      "heldBy": [],
+      "decisions": [
+        "space-destination@space:<space key>/com.example.teamboard.space.title",
+        "key-prefix@space:<space key>/com.example.teamboard.space.title"
+      ],
+      "warnings": [
+        "space-loop"
+      ],
+      "reads": [
+        "F15"
+      ],
+      "writes": [],
+      "classes": [
+        "com.example.teamboard.SpaceBoardSettings"
+      ],
+      "findings": [
+        "F15"
+      ],
+      "copy": {
+        "readMode": "own",
+        "readContext": "<space key>",
+        "targetNamespace": "<space key>",
+        "targetKey": "com.example.teamboard.space.title",
+        "sourceKey": "com.example.teamboard.space.title",
+        "keyMode": "literal",
+        "spaceLoop": true,
+        "expected": "STRING",
+        "codec": null,
+        "appContext": null,
+        "fallbackGlobal": true,
+        "problem": null
+      },
+      "reason": null,
+      "codeKeys": []
+    }
+  ],
+  "reports": [
+    {
+      "id": "code:com.example.teamboard.BoardReporting/-",
+      "kind": "code",
+      "rule": "internal-api-or-sql",
+      "secondary": [],
+      "contextKind": null,
+      "namespace": null,
+      "key": null,
+      "valueType": null,
+      "valueTypes": [],
+      "destination": null,
+      "handling": "report",
+      "coveredByTask": false,
+      "applyNow": false,
+      "heldBy": [],
+      "decisions": [],
+      "warnings": [],
+      "reads": [],
+      "writes": [],
+      "classes": [
+        "com.example.teamboard.BoardReporting"
+      ],
+      "findings": [
+        "F3"
+      ],
+      "copy": null,
+      "reason": "sql",
+      "codeKeys": []
+    }
+  ],
+  "decisions": [
+    {
+      "id": "release-mode@module",
+      "display": 1,
+      "slug": "release-mode",
+      "scope": "module",
+      "site": null,
+      "options": [
+        "bridge",
+        "split"
+      ],
+      "default": "bridge",
+      "defaultHeldBy": null,
+      "blocking": false,
+      "state": "defaulted",
+      "answer": {
+        "answer": "bridge",
+        "source": "default",
+        "params": {},
+        "revision": null
+      },
+      "heldBy": [],
+      "consequence": null
+    },
+    {
+      "id": "task-registration@module",
+      "display": 2,
+      "slug": "task-registration",
+      "scope": "module",
+      "site": null,
+      "options": [
+        "spring-scanner",
+        "xml",
+        "add-spring-scanner",
+        "report-only"
+      ],
+      "default": "spring-scanner",
+      "defaultHeldBy": null,
+      "blocking": false,
+      "state": "defaulted",
+      "answer": {
+        "answer": "spring-scanner",
+        "source": "default",
+        "params": {},
+        "revision": null
+      },
+      "heldBy": [],
+      "consequence": null
+    },
+    {
+      "id": "key-prefix@global:_GLOBAL/com.example.teamboard.title",
+      "display": 3,
+      "slug": "key-prefix",
+      "scope": "site",
+      "site": "global:_GLOBAL/com.example.teamboard.title",
+      "options": [
+        "keep",
+        "prefix"
+      ],
+      "default": "keep",
+      "defaultHeldBy": null,
+      "blocking": false,
+      "state": "defaulted",
+      "answer": {
+        "answer": "keep",
+        "source": "default",
+        "params": {},
+        "revision": null
+      },
+      "heldBy": [],
+      "consequence": "plain"
+    },
+    {
+      "id": "key-prefix@global:_GLOBAL/com.example.teamboard.enabled",
+      "display": 4,
+      "slug": "key-prefix",
+      "scope": "site",
+      "site": "global:_GLOBAL/com.example.teamboard.enabled",
+      "options": [
+        "keep",
+        "prefix"
+      ],
+      "default": "keep",
+      "defaultHeldBy": null,
+      "blocking": false,
+      "state": "defaulted",
+      "answer": {
+        "answer": "keep",
+        "source": "default",
+        "params": {},
+        "revision": null
+      },
+      "heldBy": [],
+      "consequence": "plain"
+    },
+    {
+      "id": "key-prefix@global:_GLOBAL/com.example.teamboard.columns",
+      "display": 5,
+      "slug": "key-prefix",
+      "scope": "site",
+      "site": "global:_GLOBAL/com.example.teamboard.columns",
+      "options": [
+        "keep",
+        "prefix"
+      ],
+      "default": "keep",
+      "defaultHeldBy": null,
+      "blocking": false,
+      "state": "defaulted",
+      "answer": {
+        "answer": "keep",
+        "source": "default",
+        "params": {},
+        "revision": null
+      },
+      "heldBy": [],
+      "consequence": "plain"
+    },
+    {
+      "id": "key-prefix@global:_GLOBAL/com.example.teamboard.labels",
+      "display": 6,
+      "slug": "key-prefix",
+      "scope": "site",
+      "site": "global:_GLOBAL/com.example.teamboard.labels",
+      "options": [
+        "keep",
+        "prefix"
+      ],
+      "default": "keep",
+      "defaultHeldBy": null,
+      "blocking": false,
+      "state": "defaulted",
+      "answer": {
+        "answer": "keep",
+        "source": "default",
+        "params": {},
+        "revision": null
+      },
+      "heldBy": [],
+      "consequence": "plain"
+    },
+    {
+      "id": "value-format@global:_GLOBAL/com.example.teamboard.layout",
+      "display": 7,
+      "slug": "value-format",
+      "scope": "site",
+      "site": "global:_GLOBAL/com.example.teamboard.layout",
+      "options": [
+        "app-codec",
+        "new-string-form",
+        "report-only"
+      ],
+      "default": null,
+      "defaultHeldBy": null,
+      "blocking": false,
+      "state": "answered",
+      "answer": {
+        "answer": "app-codec",
+        "source": "caller",
+        "params": {
+          "encode": "com.example.teamboard.BoardLayout#toText",
+          "decode": "com.example.teamboard.BoardLayout#parse"
+        },
+        "revision": "a484abd2"
+      },
+      "heldBy": [],
+      "consequence": "plain"
+    },
+    {
+      "id": "key-prefix@global:_GLOBAL/com.example.teamboard.layout",
+      "display": 8,
+      "slug": "key-prefix",
+      "scope": "site",
+      "site": "global:_GLOBAL/com.example.teamboard.layout",
+      "options": [
+        "keep",
+        "prefix"
+      ],
+      "default": "keep",
+      "defaultHeldBy": null,
+      "blocking": false,
+      "state": "defaulted",
+      "answer": {
+        "answer": "keep",
+        "source": "default",
+        "params": {},
+        "revision": null
+      },
+      "heldBy": [],
+      "consequence": "plain"
+    },
+    {
+      "id": "context-string@named:com.example.teamboard.boards/com.example.teamboard.board.owner",
+      "display": 9,
+      "slug": "context-string",
+      "scope": "site",
+      "site": "named:com.example.teamboard.boards/com.example.teamboard.board.owner",
+      "options": [
+        "same-context-string",
+        "app-namespace",
+        "report-only"
+      ],
+      "default": null,
+      "defaultHeldBy": null,
+      "blocking": false,
+      "state": "answered",
+      "answer": {
+        "answer": "same-context-string",
+        "source": "caller",
+        "params": {},
+        "revision": "a484abd2"
+      },
+      "heldBy": [],
+      "consequence": "plain"
+    },
+    {
+      "id": "context-string@no-parent:com.example.teamboard.archive/com.example.teamboard.archive.owner",
+      "display": 10,
+      "slug": "context-string",
+      "scope": "site",
+      "site": "no-parent:com.example.teamboard.archive/com.example.teamboard.archive.owner",
+      "options": [
+        "same-context-string",
+        "app-namespace",
+        "report-only"
+      ],
+      "default": null,
+      "defaultHeldBy": null,
+      "blocking": false,
+      "state": "answered",
+      "answer": {
+        "answer": "same-context-string",
+        "source": "caller",
+        "params": {},
+        "revision": "a484abd2"
+      },
+      "heldBy": [],
+      "consequence": "plain"
+    },
+    {
+      "id": "context-string@named:com.example.teamboard.boards/com.example.teamboard.board.<runtime>",
+      "display": 11,
+      "slug": "context-string",
+      "scope": "site",
+      "site": "named:com.example.teamboard.boards/com.example.teamboard.board.<runtime>",
+      "options": [
+        "same-context-string",
+        "app-namespace",
+        "report-only"
+      ],
+      "default": null,
+      "defaultHeldBy": null,
+      "blocking": false,
+      "state": "answered",
+      "answer": {
+        "answer": "same-context-string",
+        "source": "caller",
+        "params": {},
+        "revision": "a484abd2"
+      },
+      "heldBy": [],
+      "consequence": "plain"
+    },
+    {
+      "id": "key-scheme@named:com.example.teamboard.boards/com.example.teamboard.board.<runtime>",
+      "display": 12,
+      "slug": "key-scheme",
+      "scope": "site",
+      "site": "named:com.example.teamboard.boards/com.example.teamboard.board.<runtime>",
+      "options": [
+        "keep",
+        "rename",
+        "report-only"
+      ],
+      "default": null,
+      "defaultHeldBy": null,
+      "blocking": false,
+      "state": "answered",
+      "answer": {
+        "answer": "keep",
+        "source": "caller",
+        "params": {},
+        "revision": "a484abd2"
+      },
+      "heldBy": [],
+      "consequence": "plain"
+    },
+    {
+      "id": "context-string@app-class:com.example.teamboard.layouts/com.example.teamboard.board.layout",
+      "display": 13,
+      "slug": "context-string",
+      "scope": "site",
+      "site": "app-class:com.example.teamboard.layouts/com.example.teamboard.board.layout",
+      "options": [
+        "same-context-string",
+        "app-namespace",
+        "report-only"
+      ],
+      "default": null,
+      "defaultHeldBy": null,
+      "blocking": false,
+      "state": "answered",
+      "answer": {
+        "answer": "same-context-string",
+        "source": "caller",
+        "params": {},
+        "revision": "a484abd2"
+      },
+      "heldBy": [],
+      "consequence": "plain"
+    },
+    {
+      "id": "space-destination@space:<space key>/com.example.teamboard.space.title",
+      "display": 14,
+      "slug": "space-destination",
+      "scope": "site",
+      "site": "space:<space key>/com.example.teamboard.space.title",
+      "options": [
+        "space-key-namespace",
+        "app-namespace",
+        "space-properties"
+      ],
+      "default": "space-key-namespace",
+      "defaultHeldBy": null,
+      "blocking": false,
+      "state": "defaulted",
+      "answer": {
+        "answer": "space-key-namespace",
+        "source": "default",
+        "params": {},
+        "revision": null
+      },
+      "heldBy": [],
+      "consequence": "plain"
+    },
+    {
+      "id": "key-prefix@space:<space key>/com.example.teamboard.space.title",
+      "display": 15,
+      "slug": "key-prefix",
+      "scope": "site",
+      "site": "space:<space key>/com.example.teamboard.space.title",
+      "options": [
+        "keep",
+        "prefix"
+      ],
+      "default": "keep",
+      "defaultHeldBy": null,
+      "blocking": false,
+      "state": "defaulted",
+      "answer": {
+        "answer": "keep",
+        "source": "default",
+        "params": {},
+        "revision": null
+      },
+      "heldBy": [],
+      "consequence": "plain"
+    }
+  ],
+  "invalidAnswers": [],
+  "classes": [
+    {
+      "name": "com.example.teamboard.BoardLayoutContext",
+      "springManaged": false,
+      "startLoaded": false,
+      "namedBySignature": false,
+      "implementsBandana": true,
+      "sites": [
+        "app-class:com.example.teamboard.layouts/com.example.teamboard.board.layout"
+      ],
+      "acquisitions": [],
+      "allResolved": true,
+      "keepsAcquisition": false,
+      "stillRefers": false,
+      "eligibleResidue": false,
+      "consequence": null,
+      "createdAtStart": false
+    },
+    {
+      "name": "com.example.teamboard.BoardRecordUsage",
+      "springManaged": false,
+      "startLoaded": false,
+      "namedBySignature": false,
+      "implementsBandana": false,
+      "sites": [
+        "code:com.example.teamboard.BoardRecordUsage/-"
+      ],
+      "acquisitions": [],
+      "allResolved": true,
+      "keepsAcquisition": false,
+      "stillRefers": false,
+      "eligibleResidue": false,
+      "consequence": null,
+      "createdAtStart": false
+    },
+    {
+      "name": "com.example.teamboard.BoardReporting",
+      "springManaged": false,
+      "startLoaded": false,
+      "namedBySignature": false,
+      "implementsBandana": false,
+      "sites": [
+        "code:com.example.teamboard.BoardReporting/-"
+      ],
+      "acquisitions": [],
+      "allResolved": false,
+      "keepsAcquisition": false,
+      "stillRefers": true,
+      "eligibleResidue": false,
+      "consequence": "plain",
+      "createdAtStart": false
+    },
+    {
+      "name": "com.example.teamboard.BoardSettings",
+      "springManaged": true,
+      "startLoaded": true,
+      "namedBySignature": false,
+      "implementsBandana": false,
+      "sites": [
+        "global:_GLOBAL/com.example.teamboard.columns",
+        "global:_GLOBAL/com.example.teamboard.enabled",
+        "global:_GLOBAL/com.example.teamboard.labels",
+        "global:_GLOBAL/com.example.teamboard.layout",
+        "global:_GLOBAL/com.example.teamboard.title"
+      ],
+      "acquisitions": [
+        "F5"
+      ],
+      "allResolved": true,
+      "keepsAcquisition": false,
+      "stillRefers": false,
+      "eligibleResidue": false,
+      "consequence": null,
+      "createdAtStart": false
+    },
+    {
+      "name": "com.example.teamboard.BoardStore",
+      "springManaged": false,
+      "startLoaded": false,
+      "namedBySignature": false,
+      "implementsBandana": false,
+      "sites": [
+        "app-class:com.example.teamboard.layouts/com.example.teamboard.board.layout",
+        "named:com.example.teamboard.boards/com.example.teamboard.board.<runtime>",
+        "named:com.example.teamboard.boards/com.example.teamboard.board.owner",
+        "no-parent:com.example.teamboard.archive/com.example.teamboard.archive.owner"
+      ],
+      "acquisitions": [],
+      "allResolved": true,
+      "keepsAcquisition": false,
+      "stillRefers": false,
+      "eligibleResidue": false,
+      "consequence": null,
+      "createdAtStart": false
+    },
+    {
+      "name": "com.example.teamboard.SpaceBoardSettings",
+      "springManaged": false,
+      "startLoaded": false,
+      "namedBySignature": false,
+      "implementsBandana": false,
+      "sites": [
+        "space:<space key>/com.example.teamboard.space.title"
+      ],
+      "acquisitions": [],
+      "allResolved": true,
+      "keepsAcquisition": false,
+      "stillRefers": false,
+      "eligibleResidue": false,
+      "consequence": null,
+      "createdAtStart": false
+    }
+  ],
+  "excluded": [],
+  "quarantine": {
+    "package": "com.example.teamboard.bandanamigration",
+    "classes": [
+      "com.example.teamboard.bandanamigration.LegacyBandanaReader",
+      "com.example.teamboard.BoardLayoutContext"
+    ],
+    "existingClasses": [
+      "com.example.teamboard.BoardLayoutContext"
+    ]
+  },
+  "residue": [],
+  "task": {
+    "className": "com.example.teamboard.bandanamigration.BandanaMigrationTask",
+    "readerClass": "com.example.teamboard.bandanamigration.LegacyBandanaReader",
+    "package": "com.example.teamboard.bandanamigration",
+    "buildNumber": 1,
+    "pluginKey": "com.example.teamboard",
+    "markerKey": "com.example.teamboard:bandana-migration",
+    "registration": "spring-scanner",
+    "sourceDirectory": "src/main/java",
+    "springXml": null,
+    "existingTasks": [],
+    "extendedFactoryImports": [],
+    "otherSettingsFactoryBeans": [],
+    "qualifierImport": "mandatory"
+  },
+  "fileHashes": {
+    "pom.xml": "sha256:9c5fb3d1b7e3b0f54bc5c4182965c4fe1f9023d449017cece3005d3f90e8e4d8",
+    "src/main/java/com/example/teamboard/BoardStore.java": "sha256:14e8f2a688a0e8f138486d409151f7fc6847475f741bf124a740767e5f005a25",
+    "src/main/java/com/example/teamboard/BoardRecordUsage.java": "sha256:fb52a47f2c4058aabc9a68207e478e5da231fed807807b348db43d44aea2f320",
+    "src/main/java/com/example/teamboard/BoardSettings.java": "sha256:bcce984030c94b45d5e2f6aac10678af96b8aa55ad1bc06316e5239f4fa97a55",
+    "src/main/java/com/example/teamboard/SpaceBoardSettings.java": "sha256:58b7238b8d8040f2d5f39f875ff9d491d95278684028c889f7b580da36a29eec"
+  }
+}

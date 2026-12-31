@@ -11,24 +11,41 @@ workspace=$(pwd -P)
 log() { printf '[%s] %s\n' "$skill_name" "$*"; }
 fail() { printf '[%s] error: %s\n' "$skill_name" "$*" >&2; exit 1; }
 
-[[ "$module_path" != /* && "$module_path" != *..* && "$module_path" == */* ]] || \
-    fail "Module path must be a relative reactor/module path: $module_path"
+# An absolute path inside the repository root is accepted in its relative form.
+if [[ "$module_path" == /* && -d "$module_path" ]]; then
+    absolute_module=$(cd "$module_path" && pwd -P)
+    if [[ "$absolute_module" == "$workspace"/* ]]; then
+        module_path=${absolute_module#"$workspace"/}
+    fi
+fi
+[[ "$module_path" == "./" ]] && module_path=.
+[[ "$module_path" != /* && "$module_path" != *..* ]] || \
+    fail "Module path must be relative to the repository root ($workspace): $module_path"
 if [[ -n "${PRODUCT_MODULE_PATH:-}" && "$module_path" != "$PRODUCT_MODULE_PATH" ]]; then
     fail "Requested module does not match PRODUCT_MODULE_PATH: $module_path"
 fi
 
 module_directory=$(cd "$workspace/$module_path" 2>/dev/null && pwd -P) || \
     fail "Selected module does not exist: $module_path"
-reactor_path=${module_path%/*}
-reactor_directory=$(cd "$workspace/$reactor_path" 2>/dev/null && pwd -P) || \
-    fail "Selected reactor does not exist: $reactor_path"
-
-[[ "$module_directory" == "$workspace"/* && "$module_directory" != "$workspace" ]] || \
+[[ "$module_directory" == "$workspace" || "$module_directory" == "$workspace"/* ]] || \
     fail "Selected module escapes the repository root: $module_path"
-[[ "$reactor_directory" == "$workspace"/* && "$reactor_directory" != "$workspace" ]] || \
-    fail "Selected reactor escapes the repository root: $reactor_path"
 [[ -f "$module_directory/pom.xml" ]] || fail "Selected module is missing pom.xml: $module_path"
-[[ -f "$reactor_directory/pom.xml" ]] || fail "Selected reactor is missing pom.xml: $reactor_path"
+
+# Build through the parent reactor when its pom.xml lists the module (the module
+# may sit at the repository root's level or deeper); otherwise the module builds
+# on its own, as a standalone plugin does.
+maven_project=(-f "$module_directory/pom.xml")
+reactor_module=
+if [[ "$module_directory" != "$workspace" ]]; then
+    reactor_directory=$(cd "$module_directory/.." && pwd -P)
+    reactor_module=${module_directory##*/}
+    if [[ -f "$reactor_directory/pom.xml" ]] &&
+        grep -Eq "<module>[[:space:]]*(\./)?$reactor_module/?[[:space:]]*</module>" "$reactor_directory/pom.xml"; then
+        maven_project=(-f "$reactor_directory/pom.xml" -pl "./$reactor_module")
+    else
+        reactor_module=
+    fi
+fi
 
 script_directory=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
 recipe_project=$(cd "$script_directory/../../../recipes/openrewrite" && pwd -P)
@@ -55,14 +72,18 @@ else
     log "Reusing installed OpenRewrite recipe catalog"
 fi
 
-log "Installing selected reactor dependencies"
-run_maven -f "$reactor_directory/pom.xml" -U \
-    -pl "${module_path##*/}" -am -DskipTests install
+if [[ -n "$reactor_module" ]]; then
+    log "Installing selected reactor dependencies"
+    run_maven "${maven_project[@]}" -U -am -DskipTests install
+fi
 
 log "Applying $recipe_name to $module_path"
-run_maven -f "$reactor_directory/pom.xml" -U \
-    -pl "${module_path##*/}" \
-    org.openrewrite.maven:rewrite-maven-plugin:6.44.0:run \
+# rewrite:run compiles the module's tests again. Packaging in the install step
+# can extract bundled dependencies, including their module-info.class, into
+# target/classes; test compilation would then switch to the module path and
+# lose the classpath test dependencies, so start from a clean module.
+run_maven "${maven_project[@]}" -U \
+    clean org.openrewrite.maven:rewrite-maven-plugin:6.44.0:run \
     -Drewrite.recipeArtifactCoordinates=com.atlassian.dc.p9enablement:migration-recipes:1.0.0-SNAPSHOT \
     -Drewrite.activeRecipes="$recipe_name"
 

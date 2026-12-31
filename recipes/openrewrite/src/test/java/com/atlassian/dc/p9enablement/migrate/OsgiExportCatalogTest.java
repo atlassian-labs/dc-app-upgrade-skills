@@ -18,9 +18,9 @@ class OsgiExportCatalogTest {
     @Test
     void selectsCurrentProductEvidenceWithoutRelabelingEarlierTargets() throws IOException {
         ClassLoader loader = OsgiExportCatalogTest.class.getClassLoader();
-        OsgiExportCatalog.Selection confluence = OsgiExportCatalog.selectBundled(loader, "confluence", "11.0.0", 25);
+        OsgiExportCatalog.Selection confluence = OsgiExportCatalog.selectBundled(loader, "confluence", "11.1.0", 25);
         OsgiExportCatalog.Selection refapp = OsgiExportCatalog.selectBundled(loader, "refapp", "9.0.6", 25);
-        OsgiExportCatalog.Selection jira = OsgiExportCatalog.selectBundled(loader, "jira", "12.0.0-m0204", 25);
+        OsgiExportCatalog.Selection jira = OsgiExportCatalog.selectBundled(loader, "jira", "12.0.0", 25);
 
         assertEquals(OsgiExportCatalog.MatchQuality.EXACT, confluence.matchQuality());
         assertEquals(OsgiExportCatalog.MatchQuality.EXACT, refapp.matchQuality());
@@ -36,6 +36,17 @@ class OsgiExportCatalogTest {
                 export.packageName().equals("com.google.gson")));
         assertTrue(refapp.snapshot().exports().stream().anyMatch(export ->
                 export.packageName().equals("org.apache.commons.logging") && export.version().equals("1.2")));
+        // XStream and its pull parsers are covered everywhere and exported nowhere.
+        for (OsgiExportCatalog.Selection selection : List.of(confluence, refapp, jira)) {
+            assertTrue(selection.snapshot().covers("com.thoughtworks.xstream"));
+            assertTrue(selection.snapshot().covers("io.github.xstream.mxparser"));
+            assertTrue(selection.snapshot().covers("org.xmlpull.v1"));
+            assertTrue(selection.snapshot().covers("org.xmlpull.mxp1"));
+            assertTrue(selection.snapshot().exports().stream().noneMatch(export ->
+                    export.packageName().startsWith("com.thoughtworks.xstream")
+                            || export.packageName().startsWith("io.github.xstream")
+                            || export.packageName().startsWith("org.xmlpull")));
+        }
     }
 
     @Test

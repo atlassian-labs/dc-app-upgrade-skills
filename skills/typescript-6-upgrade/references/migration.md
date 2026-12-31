@@ -25,9 +25,14 @@ For an existing or explicitly requested native compiler check, load
 Activate an existing project Node version when available; check the requested
 compiler's engine requirements. Use the discovered manager and install an exact
 TS6 release, preserving the existing dependency section. Prefer the caller's
-explicit TS6 version; otherwise resolve the latest stable release within major 6.
-Do not use `typescript@latest`, uninstall related packages or refresh unrelated
-React/Babel dependencies. For an existing development dependency, examples are:
+explicit TS6 version; otherwise let the package manager resolve the `typescript@6`
+range, which selects the latest stable 6.x. TypeScript 7 is published as
+`typescript` too, so `typescript@latest`, `npm view typescript version` and the
+`latest` dist-tag name a 7.x release: never use them to choose the version, and do
+not write a version into the manifest by hand and then only refresh the lockfile.
+To print the version first, use `npm view typescript@6 version` and take the last
+line. Do not uninstall related packages or refresh unrelated React/Babel
+dependencies. For an existing development dependency, examples are:
 
 ```bash
 npm install --save-dev --save-exact typescript@6
@@ -41,6 +46,28 @@ not need a reinstall. Record the resolved exact version, dependency declaration,
 lockfile entry and compiler binary used by each project. Conflicting versions,
 missing provenance, or a command still using TS5/TS7 must be resolved before
 claiming TS6 validation.
+
+Never use `--package-lock-only`, `--no-save` or a hand-edited manifest. Before
+returning, also under an orchestrator (this is the worker's own focused check,
+not a delegated one), confirm in each package root that the installed compiler
+is TS6 and matches the lockfile. Use the check for the package manager that owns
+the lockfile:
+
+- npm (`package-lock.json`):
+
+  ```bash
+  node -e 'const i=require("./node_modules/typescript/package.json").version,l=require("./package-lock.json").packages["node_modules/typescript"].version;if(!/^6\./.test(i)||i!==l){console.error(i,l);process.exit(1)}'
+  ```
+
+  If it fails, run `npm ci --ignore-scripts` and repeat the check.
+- Yarn (`yarn.lock`) or pnpm (`pnpm-lock.yaml`): run `corepack yarn tsc --version`
+  or `corepack pnpm exec tsc --version`, and check that it prints a 6.x version
+  equal to the one the lockfile records for `typescript`. If it does not, run
+  `corepack yarn install --frozen-lockfile --ignore-scripts` (Yarn 1),
+  `corepack yarn install --immutable --mode=skip-build` (Yarn 2 or later) or
+  `corepack pnpm install --frozen-lockfile --ignore-scripts`, and repeat the check.
+
+A second failure is a blocker.
 
 ## Repair affected configs and source
 

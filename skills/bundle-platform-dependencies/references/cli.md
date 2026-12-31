@@ -21,7 +21,10 @@ plan. Missing or insufficient evidence is handled through
 
 `check` and `apply` consume the approved plan and use `--workspace DIR`, `--plan FILE`,
 and `--output DIR`. Neither rediscovers families or modules from discovery
-flags.
+flags. Repeated discovery flags (`--module`, `--embedded-module`, `--profile`,
+`--target-product`, `--target-version`, `--target-java-version`,
+`--export-snapshot`) are accepted only when they match the plan; a different
+value is rejected and needs a new `analyze`.
 
 ```bash
 bash "$resolved_skill_directory/scripts/bundle-platform-dependencies.sh" \

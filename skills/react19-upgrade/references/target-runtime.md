@@ -41,7 +41,10 @@ published entry using its native module format, and render a representative
 public component with an observable assertion. Use a browser when required by
 the component; an expected import exception is baseline evidence, not success.
 
-Use the existing product smoke tests for host-owned modules. Record exact target
-versions, commands, and results. Required checks that fail or cannot run leave
+Use the existing product smoke tests for host-owned modules. When the host's
+exact React version or module exports cannot be confirmed before those tests
+run, keep the existing host module mappings, record runtime verification as
+`deferred` with the smoke tests as owner, and do not report it as a migration
+blocker. Record exact target versions, commands, and results. Required checks that fail or cannot run leave
 verification incomplete; explicitly caller-delegated checks remain deferred.
 Report source findings, dependency alignment and runtime verification separately.

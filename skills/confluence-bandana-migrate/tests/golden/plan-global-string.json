@@ -1,0 +1,180 @@
+{
+  "schema": "confluence-bandana-plan/1",
+  "revision": "29c422e2",
+  "toolVersion": "0.1.0",
+  "module": "module",
+  "scan": null,
+  "decisionsFile": null,
+  "status": "applicable",
+  "statusReasons": [
+    "bandana-findings"
+  ],
+  "dependencies": [],
+  "gaps": [],
+  "sourceOnly": false,
+  "jarScanned": false,
+  "holds": [
+    "default-app-codec",
+    "default-key-prefix",
+    "default-release-mode",
+    "default-space-destination",
+    "named-context-copy",
+    "space-copy"
+  ],
+  "generation": {
+    "available": true,
+    "heldBy": [],
+    "existingConversion": []
+  },
+  "releaseMode": {
+    "id": "release-mode@module",
+    "value": null,
+    "source": null,
+    "blockedBy": null
+  },
+  "build": {
+    "confluenceCompile": "10.2.15",
+    "compilerRelease": 21,
+    "pluginKey": "com.example.teamboard",
+    "springScanner": true,
+    "unitTests": false,
+    "bandanaImports": [
+      {
+        "package": "com.atlassian.bandana",
+        "resolution": "mandatory",
+        "decidedBy": "*"
+      },
+      {
+        "package": "com.atlassian.confluence.setup.bandana",
+        "resolution": "mandatory",
+        "decidedBy": "*"
+      }
+    ],
+    "pom": "pom.xml"
+  },
+  "sites": [
+    {
+      "id": "global:_GLOBAL/com.example.teamboard.title",
+      "kind": "data",
+      "rule": "global-simple",
+      "secondary": [
+        "acquisition"
+      ],
+      "contextKind": "global",
+      "namespace": "_GLOBAL",
+      "key": "com.example.teamboard.title",
+      "valueType": "java.lang.String",
+      "valueTypes": [
+        "java.lang.String"
+      ],
+      "destination": {
+        "store": "plugin-settings",
+        "namespace": "_GLOBAL",
+        "key": "com.example.teamboard.title",
+        "owner": null
+      },
+      "handling": "transform-after-decision",
+      "coveredByTask": false,
+      "applyNow": false,
+      "heldBy": [],
+      "decisions": [
+        "key-prefix@global:_GLOBAL/com.example.teamboard.title"
+      ],
+      "warnings": [],
+      "reads": [
+        "F3"
+      ],
+      "writes": [],
+      "classes": [
+        "com.example.teamboard.BoardSettings"
+      ],
+      "findings": [
+        "F3"
+      ],
+      "copy": {
+        "readMode": "exact-global",
+        "readContext": "_GLOBAL",
+        "targetNamespace": "_GLOBAL",
+        "targetKey": "com.example.teamboard.title",
+        "sourceKey": "com.example.teamboard.title",
+        "keyMode": "literal",
+        "spaceLoop": false,
+        "expected": "STRING",
+        "codec": null,
+        "appContext": null,
+        "fallbackGlobal": false,
+        "problem": null
+      },
+      "reason": null,
+      "codeKeys": []
+    }
+  ],
+  "reports": [],
+  "decisions": [
+    {
+      "id": "release-mode@module",
+      "display": 1,
+      "slug": "release-mode",
+      "scope": "module",
+      "site": null,
+      "options": [
+        "bridge",
+        "split"
+      ],
+      "default": null,
+      "defaultHeldBy": "default-release-mode",
+      "blocking": true,
+      "state": "open",
+      "answer": null,
+      "heldBy": [],
+      "consequence": null
+    },
+    {
+      "id": "key-prefix@global:_GLOBAL/com.example.teamboard.title",
+      "display": 2,
+      "slug": "key-prefix",
+      "scope": "site",
+      "site": "global:_GLOBAL/com.example.teamboard.title",
+      "options": [
+        "keep",
+        "prefix"
+      ],
+      "default": null,
+      "defaultHeldBy": "default-key-prefix",
+      "blocking": true,
+      "state": "open",
+      "answer": null,
+      "heldBy": [],
+      "consequence": "mandatory-import"
+    }
+  ],
+  "invalidAnswers": [],
+  "classes": [
+    {
+      "name": "com.example.teamboard.BoardSettings",
+      "springManaged": true,
+      "startLoaded": true,
+      "namedBySignature": false,
+      "implementsBandana": false,
+      "sites": [
+        "global:_GLOBAL/com.example.teamboard.title"
+      ],
+      "acquisitions": [
+        "F2"
+      ],
+      "allResolved": false,
+      "keepsAcquisition": true,
+      "stillRefers": true,
+      "eligibleResidue": false,
+      "consequence": "mandatory-import",
+      "createdAtStart": false
+    }
+  ],
+  "excluded": [],
+  "quarantine": null,
+  "residue": [],
+  "task": null,
+  "fileHashes": {
+    "pom.xml": "sha256:9c5fb3d1b7e3b0f54bc5c4182965c4fe1f9023d449017cece3005d3f90e8e4d8"
+  }
+}

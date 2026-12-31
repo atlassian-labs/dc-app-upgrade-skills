@@ -66,8 +66,10 @@ findings with file/option or diagnostic evidence, proposed scoped changes, skipp
 candidates, unresolved inputs, and validation commands with their owner. Summarize
 one of the caller's applicability statuses:
 
-- `applicable`: an owned TS5 compiler needs the requested TS6 upgrade, or a
-  confirmed TS6 incompatibility remains in an in-scope project.
+- `applicable`: an in-scope package declares, locks or installs a TypeScript
+  major below 6 (the upgrade itself is the finding; a clean TS5 typecheck or
+  build is not compatibility evidence), or a confirmed TS6 incompatibility
+  remains in an in-scope project.
 - `already-compatible`: the declared/locked/installed compiler agrees on TS6,
   inspection is complete and no actionable finding remains. Record whether
   current validation ran, was reused with matching inputs, or is delegated.

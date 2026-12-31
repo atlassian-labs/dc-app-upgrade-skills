@@ -162,7 +162,9 @@ tests unchanged; report blockers without disabling tests.
    not have become `setConnectionRequestTimeout`.
    For response decoding, verify non-ASCII bytes with an absent Content-Type,
    a present header without a charset, and an explicit charset; preserve each
-   original fallback as described in the API mapping.
+   original fallback as described in the API mapping. Run such checks on the
+   module's classpath including `provided` dependencies: HttpClient 5 loads
+   SLF4J at runtime, which the platform supplies.
 2. Build the selected module and required reactor dependencies with the caller's
    profiles and tests enabled, for example
    `mvn -pl <module> -am clean verify`. Fix scoped compilation/test failures;
