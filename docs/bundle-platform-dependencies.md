@@ -1,6 +1,6 @@
 ---
 skill: bundle-platform-dependencies
-skill-sha256: bd1103f385d7
+skill-sha256: 9b9fbbc22e90
 ---
 
 # Bundle platform libraries your app uses
@@ -23,7 +23,7 @@ source migrations separately.
    Test sources and build-generated sources are not relevant.
 
    ```bash
-   git grep -nE 'org\.apache\.commons\.(io|codec|text|validator|collections)|org\.json|org\.jsoup|org\.jdom2|com\.rometools|org\.apache\.(xerces|xalan|xpath|xml\.(serialize|serializer|dtm|utils|res)|bcel|regexp|wml|html\.dom)|com\.google\.gson|net\.oauth|org\.w3c\.tidy' \
+   git grep -nE 'org\.apache\.commons\.(io|codec|text|validator|collections|pool2)|org\.json|org\.jsoup|org\.jdom2|com\.rometools|org\.apache\.(xerces|xalan|xpath|xml\.(serialize|serializer|dtm|utils|res)|bcel|regexp|wml|html\.dom)|com\.google\.gson|net\.oauth|org\.w3c\.tidy|io\.atlassian\.util\.concurrent|net\.jcip\.annotations|org\.apache\.velocity\.tools\.generic|com\.thoughtworks\.xstream' \
      -- 'src/main/*.java' 'src/main/*.kt' 'src/main/*.scala' 'src/main/*.groovy'
    ```
 
@@ -43,6 +43,8 @@ Supported libraries and the versions the skill adds by default:
 | commons-io | `org.apache.commons.io` | `commons-io:commons-io` 2.22.0 |
 | commons-codec | `org.apache.commons.codec` | `commons-codec:commons-codec` 1.22.1 |
 | commons-text | `org.apache.commons.text` | `org.apache.commons:commons-text` 1.15.0 (excludes `commons-lang3`) |
+| commons-pool2 | `org.apache.commons.pool2` | `org.apache.commons:commons-pool2` 2.12.1 |
+| atlassian-util-concurrent | `io.atlassian.util.concurrent` | `io.atlassian.util.concurrent:atlassian-util-concurrent` 5.0.4 |
 | org-json | `org.json` | `org.json:json` 20240303 |
 | jsoup | `org.jsoup` | `org.jsoup:jsoup` 1.23.2 |
 | jdom2 | `org.jdom2` | `org.jdom:jdom2` 2.0.6.1; adds `jaxen:jaxen` 1.2.0 when `org.jdom2.xpath` is used |
@@ -53,6 +55,9 @@ Supported libraries and the versions the skill adds by default:
 | gson | `com.google.gson` | `com.google.code.gson:gson` 2.14.0 (excludes `error_prone_annotations`) |
 | net-oauth | `net.oauth` | `net.oauth.core:oauth` 20100601-atlassian-5 |
 | jtidy | `org.w3c.tidy` | `jtidy:jtidy` r8-20050104 |
+| jcip-annotations | `net.jcip.annotations` | `net.jcip:jcip-annotations` 1.0 |
+| velocity-tools | `org.apache.velocity.tools.generic` | `velocity-tools:velocity-tools-generic` 1.4; adds `commons-lang:commons-lang` 2.6 when `EscapeTool` is used or the package is imported with a wildcard |
+| xstream | `com.thoughtworks.xstream` | `com.thoughtworks.xstream:xstream` 1.4.21 plus its pull parsers: `io.github.x-stream:mxparser` 1.2.2, `xmlpull:xmlpull` 1.1.3.1 and `xpp3:xpp3_min` 1.1.4c |
 
 These defaults follow the Platform 9 declarations; they are not a
 latest-version policy. Keep an existing version where your policy allows.
@@ -61,6 +66,20 @@ Not supported: `org.apache.html.dom` (Xerces HTML DOM) has no supported
 bundling repair. Other Xerces and Xalan packages in the same app are still
 migrated. jsoup `re2j` selector usage needs the compatible `re2j` dependency
 confirmed and bundled by hand.
+
+A bundled `io.atlassian.util.concurrent` covers the app's own use only. A
+`Promise` or other library type that a product or peer-plugin API returns or
+accepts (`com.atlassian.httpclient.api.ResponsePromise`, for example) is the
+product's class, not the bundled one. Review those call sites separately.
+The 5.0.x JARs contain Java 25 class files, so the build needs JDK 25.
+
+A bundled `org.apache.velocity.tools.generic` is the app's own copy of the 1.4
+line that Jira ships; later Velocity Tools lines are not drop-in replacements.
+Jira's own Velocity allowlist entries apply to the product's copy of these
+classes, not to a bundled copy with the same name, so declare each tool method
+your templates call in the app's own `velocity-allowlist` module. The property
+methods of `MathTool` and `SortTool` also need `commons-beanutils`, which the
+skill does not add.
 
 ## Before you start
 
@@ -120,12 +139,16 @@ only matters if you pin imports yourself.
    | Family | Optional imports |
    |---|---|
    | commons-io | `sun.nio.ch` |
+   | commons-pool2 | `net.sf.cglib.proxy.*` (only if unused) |
+   | atlassian-util-concurrent | `javax.annotation.*`, `net.jcip.annotations.*` |
    | jdom2, rome | `org.jaxen.*`; with `org.jdom2.xpath` use `org.jdom.*`, `org.dom4j.*`, `nu.xom.*` |
    | jsoup | `com.google.re2j.*`, `org.jspecify.annotations.*` |
    | gson | `com.google.errorprone.annotations.*` |
    | commons-validator (only `routines`) | `org.apache.commons.digester.*`, `beanutils.*`, `collections.*`, `logging.*` |
    | xerces-xalan | `org.apache.xml.resolver*`, `sun.io` (Xerces); `org.apache.xerces.parsers`, `org.apache.xml.serialize` (Xalan without Xerces) |
    | jtidy | `org.apache.tools.ant.*` |
+   | velocity-tools | `org.apache.commons.beanutils.*`; `org.apache.commons.lang.*` unless Commons Lang 2 is bundled |
+   | xstream | `com.bea.xml.stream.*`, `com.ctc.wstx.*`, `com.ibm.xml.xlxp.*`, `com.sun.xml.internal.stream.*`, `javax.activation.*`, `javax.swing.*`, `javax.xml.bind.*`, `net.sf.cglib.*`, `nu.xom.*`, `org.codehaus.jettison.*`, `org.dom4j.*`, `org.jdom.*`, `org.jdom2.*`, `org.joda.time.*`, `org.kxml2.*`, `sun.misc` (the alternative XML drivers and optional converters XStream's own manifest also marks optional) |
 
    If `Import-Package` is absent, a plan that needs optional imports creates
    `<Import-Package>*</Import-Package>` and appends the optional clauses. A
@@ -180,6 +203,7 @@ validation is still needed.
 | Constrained import cannot be confirmed | Bundle-constrained imports need provider evidence beyond a package name |
 | Gson runtime failure about `sun.misc` | Gson reflects on `sun.misc.Unsafe`, which bytecode analysis cannot see; check the manifest imports it |
 | `org.apache.html.dom` classes missing | No supported bundling repair; handle by hand |
+| XStream `StreamException: Cannot create XmlPullParser` | The default `XppDriver` asks `XmlPullParserFactory` for a parser, and the factory reads the `META-INF/services` descriptor visible to the bundle. Where the product still boot-delegates `META-INF.services`, that is the product's descriptor. Check that `xpp3_min` (`org.xmlpull.mxp1.MXParser`) is embedded, or select a driver explicitly, for example `new XStream(new MXParserDriver())` |
 
 ## Use the skill
 
@@ -199,7 +223,7 @@ dependencies, the packaging configuration and the target product's OSGi exports.
 It writes evidence and a plan with the operations listed above. Each dependency
 is classified as needing bundling, provided by the target, already bundled or
 uncertain. Target evidence comes from a bundled snapshot (Jira 12.0.0,
-Confluence 11.0.0, RefApp 9.0.6); for other versions it can extract a snapshot
+Confluence 11.1.0, RefApp 9.0.6); for other versions it can extract a snapshot
 from a product distribution (`exports` command), or accept one you supply.
 A discovery failure, incomplete scan or unresolved finding is reported as
 uncertain or blocked, never as not applicable. Unsupported findings (such as

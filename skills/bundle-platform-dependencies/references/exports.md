@@ -20,7 +20,7 @@ reflective class names assembled at runtime or prove optional code paths execute
 The recipe resources contain `osgi-exports/<product>/<normalized-version>.json`,
 indexed by `osgi-exports/index.json`. There is at most one snapshot per product
 and normalized version. Normalization drops everything from the first hyphen:
-`11.0.0-<qualifier>` and `11.0.0` both map to `confluence/11.0.0.json`.
+`11.1.0-<qualifier>` and `11.1.0` both map to `confluence/11.1.0.json`.
 Keep the actual `sourceVersion`, Java major, extraction time, and provenance in
 the JSON; do not relabel prerelease evidence as release evidence.
 

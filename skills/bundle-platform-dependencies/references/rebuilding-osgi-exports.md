@@ -29,17 +29,15 @@ The current product artifacts are:
 
 | Product | Maven artifact | Source version | Tomcat libraries | Output filename |
 |---|---|---|---|---|
-| Jira | `com.atlassian.jira:atlassian-jira-webapp:war` | the Jira 12 early-access build | read from the archive (see below) | `jira/12.0.0.json` |
-| Confluence | `com.atlassian.confluence:confluence-webapp:war` | `11.0.0` | `11.0.25` | `confluence/11.0.0.json` |
+| Jira | `com.atlassian.jira:atlassian-jira-webapp:war` | `12.0.0` | `11.0.24` | `jira/12.0.0.json` |
+| Confluence | `com.atlassian.confluence:confluence-webapp:war` | `11.1.0` | `11.0.27` | `confluence/11.1.0.json` |
 | RefApp | `com.atlassian.refapp:atlassian-refapp:war` | `9.0.6` | `11.0.15` | `refapp/9.0.6.json` |
 
-For Jira, use the [public early-access download](https://www.atlassian.com/software/jira/download-eap).
-Read the source version from the archive's webapp `pom.properties` and the Tomcat
-version from its bundled `catalina.jar`. The snapshot uses every `lib/*.jar` from
-that standalone archive, including the product's additional container libraries,
-and records the archive's container library directory as its provenance.
+For Jira, the Tomcat version is the `tomcat11x.version` that the target's
+`jira-project` POM declares for AMPS (`amps.product.specific.container`). Confirm
+the source version from the WAR's `META-INF/maven/*/pom.properties`.
 
-For Confluence and RefApp, resolve the table's Tomcat version using ZIP coordinates
+For every product, resolve the table's Tomcat version using ZIP coordinates
 `org.apache.tomcat:apache-tomcat:VERSION-atlassian-hosted:zip:windows-x64`;
 extract its `lib/*.jar` files without changing filenames.
 
@@ -62,7 +60,7 @@ libraries. Select the product's runtime JDK before running the launcher.
 
 ```bash
 PRODUCT=confluence
-TARGET_VERSION=11.0.0
+TARGET_VERSION=11.1.0
 TARGET_JAVA_MAJOR=25
 NORMALIZED_VERSION=${TARGET_VERSION%%-*}
 OUTPUT="$WORKSPACE/$PRODUCT-$NORMALIZED_VERSION.json"

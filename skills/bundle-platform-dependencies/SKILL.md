@@ -110,7 +110,14 @@ Scripts, custom source roots, dynamic loading, metaprogramming, and references
 requiring type resolution need manual inspection before accepting a no-usage
 result. Do not treat absence of approximate matches as proof of no dependency use.
 Inherited AMPS instructions, ambiguous profile-owned dependencies, complex
-embedding selectors, and jsoup re2j usage require manual assessment when reported.
+embedding selectors, jsoup re2j usage, and Pool2 CGLIB or proxy-wildcard findings
+require manual assessment. Review Pool2 and atlassian-util-concurrent types
+crossing host or peer-plugin API boundaries separately; artifact checks do not
+prove classloader compatibility. When the plan bundles Velocity Tools, report
+as skipped candidates, not blockers, the work this skill leaves to the
+developer: `velocity-allowlist` entries for tool methods that templates call
+and, when main sources reference `MathTool` or `SortTool`, `commons-beanutils`
+for their property methods.
 
 Assessment makes no application edits and reports the selected scope, applicability,
 evidence, and blockers.
