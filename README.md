@@ -56,6 +56,12 @@ folder your agent documents:
 The shared `.agents/` convention might cover `skills/` only. If you use it, make
 sure your agent also finds the `migration-worker` subagent, or use the agent's own folder.
 
+Claude Code loads subagents from `.claude/agents/`, not from `.claude/subagents/`.
+When you copy by hand, also copy `subagents/migration-worker.md` to
+`.claude/agents/migration-worker.md` and remove its `tools:` list (those are Rovo Dev
+tool names), so the worker uses Claude Code's tools. The install script (Option 3)
+does this for you.
+
 The sibling layout matters. `commons-lang-migrate` and `bundle-platform-dependencies`
 run scripts that look for `recipes/openrewrite` next to `skills/`, and the
 orchestrator expects the other skills and the `migration-worker` subagent to be
@@ -89,7 +95,8 @@ side by side into an agent folder:
 
 It installs into every folder that already exists among `.claude/`, `.rovodev/`
 and `.rovo/` in the target (or in `~` when no target is given), and into `.agents/`
-if none of them exist. Claude Code reads only `.claude/`, so create it first if you
+if none of them exist. In `.claude/` it also installs the worker as a Claude Code
+subagent in `.claude/agents/`. Claude Code reads only `.claude/`, so create it first if you
 use Claude Code. Re-running the script updates the catalog's own skills in place.
 It leaves your other skills alone, and it does not delete skills that a newer
 catalog has removed.
@@ -121,18 +128,30 @@ Start with [`migrate-dc-app`](docs/migrate-dc-app.md); it routes to the others.
 | 3 | [`spring7-jakarta11-migrate`](docs/spring7-jakarta11-migrate.md) | Java and platform upgrades |
 | 4 | [`httpclient-to-5-migrate`](docs/httpclient-to-5-migrate.md) | Java and platform upgrades |
 | 5 | [`jackson-3-migrate`](docs/jackson-3-migrate.md) | Java and platform upgrades |
-| 6 | [`commons-lang-migrate`](docs/commons-lang-migrate.md) | Java and platform upgrades |
-| 7 | [`analytics-api-migrate`](docs/analytics-api-migrate.md) | Platform APIs and packaging |
-| 8 | [`crowd-internal-api-migrate`](docs/crowd-internal-api-migrate.md) | Platform APIs and packaging |
-| 9 | [`serviceloader-bootdelegation-readiness`](docs/serviceloader-bootdelegation-readiness.md) | Platform APIs and packaging |
-| 10 | [`check-public-api-readiness`](docs/check-public-api-readiness.md) | Platform APIs and packaging |
-| 11 | [`bundle-platform-dependencies`](docs/bundle-platform-dependencies.md) | Platform APIs and packaging |
-| 12 | [`transformerless-plugin-conversion`](docs/transformerless-plugin-conversion.md) | Platform APIs and packaging |
-| 13 | [`react19-upgrade`](docs/react19-upgrade.md) | Frontend |
-| 14 | [`typescript-6-upgrade`](docs/typescript-6-upgrade.md) | Frontend |
-| 15 | [`upgrade-to-jquery-4`](docs/upgrade-to-jquery-4.md) | Frontend |
-| 16 | [`atlaskit-upgrade`](docs/atlaskit-upgrade.md) | Frontend |
-| 17 | [`compiled-react-setup`](docs/compiled-react-setup.md) | Frontend |
+| 6 | [`joda-migrate`](docs/joda-migrate.md) | Java and platform upgrades |
+| 7 | [`commons-lang-migrate`](docs/commons-lang-migrate.md) | Java and platform upgrades |
+| 8 | [`analytics-api-migrate`](docs/analytics-api-migrate.md) | Platform APIs and packaging |
+| 9 | [`crowd-internal-api-migrate`](docs/crowd-internal-api-migrate.md) | Platform APIs and packaging |
+| 10 | [`serviceloader-bootdelegation-readiness`](docs/serviceloader-bootdelegation-readiness.md) | Platform APIs and packaging |
+| 11 | [`check-public-api-readiness`](docs/check-public-api-readiness.md) | Platform APIs and packaging |
+| 12 | [`bundle-platform-dependencies`](docs/bundle-platform-dependencies.md) | Platform APIs and packaging |
+| 13 | [`transformerless-plugin-conversion`](docs/transformerless-plugin-conversion.md) | Platform APIs and packaging |
+| 14 | [`react19-upgrade`](docs/react19-upgrade.md) | Frontend |
+| 15 | [`typescript-6-upgrade`](docs/typescript-6-upgrade.md) | Frontend |
+| 16 | [`upgrade-to-jquery-4`](docs/upgrade-to-jquery-4.md) | Frontend |
+| 17 | [`atlaskit-upgrade`](docs/atlaskit-upgrade.md) | Frontend |
+| 18 | [`compiled-react-setup`](docs/compiled-react-setup.md) | Frontend |
+| 19 | [`jira-collections4-migrate`](docs/jira-collections4-migrate.md) | Jira 12 Commons Collections 4 API and packaging migration |
+| 20 | [`jira-lucene-migrate`](docs/jira-lucene-migrate.md) | Jira 12 migration of an app's own Lucene code to Lucene 10 |
+| 21 | [`jira12-api-migrate`](docs/jira12-api-migrate.md) | Jira 12 API changes that no library migration covers: custom field indexers, Crowd event listeners, `JiraUrl` objects, replaced constructors |
+| 22 | [`confluence-xstream-wrapper-migrate`](docs/confluence-xstream-wrapper-migrate.md) | Confluence 11 migration off the Confluence XStream wrapper to an app-owned serializer |
+| 23 | [`confluence-bandana-migrate`](docs/confluence-bandana-migrate.md) | Confluence 11 Bandana storage migration |
+| 24 | [`confluence-dao-migrate`](docs/confluence-dao-migrate.md) | Confluence 11 migration off the removed persistence DAOs |
+| 25 | [`confluence-page-manager-migrate`](docs/confluence-page-manager-migrate.md) | Confluence 11 migration off removed PageManager and CommentManager methods |
+| 26 | [`confluence-atlassian-user-migrate`](docs/confluence-atlassian-user-migrate.md) | Confluence 11 migration off the atlassian-user packages it no longer exports |
+| 27 | [`confluence-darkfeatures-migrate`](docs/confluence-darkfeatures-migrate.md) | Confluence 11 removal of the dark-feature and core-feature APIs |
+| 28 | [`confluence-propertyset-migrate`](docs/confluence-propertyset-migrate.md) | Confluence 11 removal of OpenSymphony PropertySet: user, content and space properties and their stored data |
+| 29 | [`confluence-wiki-conversion-migrate`](docs/confluence-wiki-conversion-migrate.md) | Confluence 11 removal of the ConfluenceWysiwygConverter wiki and XHTML conversion methods and service |
 
 ## Repository layout
 
