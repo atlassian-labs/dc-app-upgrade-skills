@@ -21,11 +21,12 @@ diagnostic strings when deciding applicability.
 **Scope:** Plugins and independent libraries; no product/version required.
 Assess requested modules and invoke applicable helpers sequentially.
 
-Check layout before dispatch: the helper requires a relative `reactor/module`
-path containing `/`, with both directories below the workspace root and the
-module immediately under its Maven reactor. Standalone `.` and workspace-root
-reactors are unsupported. Report actionable findings there as `unsupported`,
-never compatible; do not pad paths, change workspace boundaries, or bypass the helper.
+Pass the module directory relative to the workspace root: `.` for a standalone
+module at the root, `plugin` for a module of a root reactor, or
+`reactor/module`. The helper builds through the parent `pom.xml` when it lists
+the module, and builds the module on its own otherwise. A path outside the
+workspace is rejected; report actionable findings there as `unsupported`, never
+compatible, and do not change workspace boundaries or bypass the helper.
 
 - Select this skill when executable Java code imports or fully qualifies a type
   below `com.atlassian.gzipfilter.org.apache.commons.lang`.
