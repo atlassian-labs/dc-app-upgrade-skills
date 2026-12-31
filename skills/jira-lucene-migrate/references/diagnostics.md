@@ -1,0 +1,47 @@
+# Failure diagnosis
+
+These are sanitized signatures, not customer logs. Inspect the earliest relevant
+cause, the Lucene version the failing class was compiled against, the Lucene
+version of the running Jira and the actual plugin JAR.
+
+| Stage / signature | Interpretation and next action |
+|---|---|
+| Compile: `cannot find symbol` for a Lucene class or method after the SDK moved to the target | The source still uses the Lucene 7 API. Find the class or member in [api-mapping.md](api-mapping.md) and follow its group. |
+| Compile: `incompatible types: TotalHits cannot be converted to long` | Group `total-hits`. Decide whether the number has to be exact before choosing the replacement; `totalHits.value()` alone is a lower bound above 1,000 hits. |
+| Compile: `is not abstract and does not override abstract method scoreMode()` or `setScorer(Scorable)` | Group `collector`. The class also has a `needsScores()` or a `setScorer(Scorer)` that no longer overrides anything, in its own source or in a superclass of the app. |
+| Compile: `incompatible types: Scorable cannot be converted to Scorer`, or at run time `ClassCastException` naming `org.apache.lucene.search.Scorer` in a collector | Group `collector`. Lucene 10 hands a collector a `Scorable` that is often no `Scorer`, so a cast compiles and fails at run time, for some queries, score modes and index sizes only. Store and pass on a `Scorable`. |
+| Compile: `method does not override or implement a method from a supertype` | A Lucene method the class overrode, or a mapper's `map(Q)` (group `jira-query-mapper`), is gone or has another signature. Without `@Override` the same method compiles and Lucene or Jira never calls it. |
+| Compile: `is not abstract and does not override abstract method map(...,MappingContext) in LuceneQueryMapper`, or `cannot be applied to given types` at a call of a mapper's `map` | Group `jira-query-mapper`. Jira 12 has only `map(Q, MappingContext)`, on a mapper and on the registry. |
+| Compile: `is not abstract and does not override abstract method ...` naming an interface of the app, or at run time `AbstractMethodError` naming that method | The interface declares a method with the signature that Lucene 7 had, such as `doc(int)` or `setScorer(Scorer)`. The class inherited it from a Lucene class that no longer has it, or its own method got the Lucene 10 signature. Declare or keep the old method beside the new one, as "Repair the migrated groups" in migration.md describes. |
+| Compile: `cannot override ...; overridden method is final`, or at class loading `IncompatibleClassChangeError: class ... overrides final method org.apache.lucene...` | An app subclass declares a method that Lucene 10 has as a final method. Rename the app's method, or move its logic to what Lucene 10 offers instead. |
+| Compile: `class file has wrong version 65.0` or `69.0` | JDK selection: Lucene 10 class files need Java 21, the Jira 12 SDK a JDK 25 compiler. Not a finding of this migration. |
+| Compile: `cannot access Record`, `class file for java.lang.Record not found` | The module sets the compiler's `release` option to 8 or 11, and `BooleanClause` and `TotalHits` are records in Lucene 10. Raise that module's release level. |
+| Plugin does not start: `missing requirement` naming `osgi.wiring.package=org.apache.lucene.search.spans` or an old codec package | Lucene 10 no longer has the package, and the bundle imports it without `resolution:=optional`. Move the code to the new package and rebuild so that the import follows; remove the entry from a hand-written `Import-Package`. |
+| Plugin does not start: `missing requirement` naming another `org.apache.lucene` package together with a version | A hand-written version range on the import excludes Lucene 10. Widen or drop the range. |
+| Plugin does not start: `missing requirement` naming `org.apache.lucene.misc`, `org.tartarus.snowball` or a package of a Lucene module that Jira does not ship, without a version | Jira does not export the package, so it cannot be imported. The plugin has to carry those classes and must not list the package in `Import-Package`. See "Compile against the target's Lucene" in migration.md. |
+| Invocation: `NoClassDefFoundError` naming a Lucene class, for example `org/apache/lucene/store/RAMDirectory` | The class is gone or moved in Lucene 10. The bundle resolved because the package is still exported, or because its import is optional; the failure appears when the using class is first linked. |
+| Invocation: `NoClassDefFoundError` naming a class that Lucene 10 still has | The bundle did not get the package. Its import is optional and carries a version range that excludes Lucene 10, or it names a package that Jira does not export, or a hand-written `Import-Package` does not import the package at all. |
+| Invocation: `NoSuchMethodError` or `NoSuchFieldError` naming a Lucene member | Bytecode compiled against Lucene 7 asks for a member or descriptor that Lucene 10 lacks. A field descriptor contains its type, so `TopDocs.totalHits` fails this way. Rebuild the adapted code against the target. |
+| Invocation: `AbstractMethodError` naming an app class and a Lucene method such as `scoreMode()` | An app subclass of a Lucene type lacks a method the type now requires. It surfaces when Lucene first calls the method, not when the class loads. |
+| Invocation: `AbstractMethodError` naming an app class and `LuceneQueryMapper`, or `NoSuchMethodError` naming `LuceneQueryMapper.map(com.atlassian.jira.search.Query)` or `LuceneQueryMapperRegistry.map(com.atlassian.jira.search.Query)` | Group `jira-query-mapper`: a mapper that overrides only `map(Q)`, or a call of that method. The plugin starts and the mapper is registered; the error appears when Jira first maps a query of the app's type. |
+| Invocation: `NoClassDefFoundError`, `NoSuchMethodError` or `IncompatibleClassChangeError` naming another Jira class of the last table of api-mapping.md | That Jira class changed with Lucene. Report-only: its row says what Jira 12 has. |
+| Invocation: `IncompatibleClassChangeError: Found interface ..., but class was expected` naming `IOContext` or another Lucene type, or `InstantiationError` | The type turned from a class into an interface. Rebuilding against the target fixes the call instruction; constructors of such a type are gone. |
+| Invocation: `IllegalAccessError` naming a Lucene class or member | The class, member or constructor is no longer accessible. A class such as a stemmer or normalizer helper stopped being public: use the public filter or analyzer instead. For a removed constructor the message can name a protected constructor of the superclass, as with `new StopAnalyzer()` (`analysis-stop-words`). |
+| Invocation: `IndexFormatTooOldException` | Data, not code: the index was written by Lucene 7 and has to be rebuilt. Report it with its location and whether the app has a rebuild path; see "Index data" in migration.md. |
+| Indexing: `IllegalArgumentException: Inconsistency of field data structures across documents`, or `cannot change field "..." from ... to inconsistent ...` | A field name is written with different structures in different documents, which Lucene 7 accepted. Write it the same way everywhere, or use two field names. |
+| Search: `IllegalStateException: Term ... exists in doc values but not in the terms index` on some large results, `IllegalArgumentException: Field ... is indexed with N bytes per dimension`, or a sorted search that returns other top hits than before | A sort field whose doc values differ from its indexed terms or points, in value or in numeric width. Give the sort key its own field name. |
+| Invocation: `IndexSearcher$TooManyClauses` or `IndexSearcher$TooManyNestedClauses` for a query that used to run | The clause limit now counts nested clauses too. Reduce the query or raise `IndexSearcher.setMaxClauseCount`. |
+| Invocation: `LinkageError: loader constraint violation`, or `ClassCastException` between two classes of the same Lucene name | A private copy of Lucene classes that Jira exports met Jira's. Remove that copy and import its packages from Jira. The Snowball packages carried without the rest of `lucene-analysis-common` fail the same way where a stemmer goes to Jira's `SnowballFilter`: name the stemmer by its language, or carry the whole module. |
+| No exception, a count is too low for results above 1,000 hits, often exactly 1,001 | `totalHits.value()` read from `search(query, n)` as if it were exact. See `total-hits`. |
+| No exception, a visitor of stored fields no longer sees string values | The visitor overrides `stringField(FieldInfo, byte[])`, which Lucene 10 does not call. See `stored-fields`. |
+| No exception, searches for "the", "a" or "and" start to match, or counts change | Default stop words: see `analysis-stop-words`. Query parsing changes with the same analyzer. |
+| No exception, scores are lower and a score threshold filters differently | The default similarity no longer multiplies by (k1 + 1). See "Scores" in api-mapping.md; reported only. |
+
+## Evidence and limits
+
+Record exact versions, source locations, descriptors, sanitized primary errors,
+commands and outcomes. A successful build, a clean search or plugin enablement
+alone does not prove that searches give the same results. Exercise real app
+methods on fixed examples. Missing runtime validation stays deferred, not passed.
+Preserve the caller's reporting format; this skill does not introduce a new
+report contract.
