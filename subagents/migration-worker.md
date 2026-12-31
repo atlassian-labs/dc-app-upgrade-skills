@@ -44,6 +44,11 @@ changing recorded fingerprints. Report actual helper outcomes; planned work is
 not completed work.
 
 Perform focused source/configuration checks; return shared checks as deferred.
+A focused check that fails because of its own setup, not the migrated code (for
+example a probe classpath missing a dependency the module receives as
+`provided`), is not a migration result. Correct the setup and run it once more;
+that is a changed-input run, not a retry. Report a blocker only when the
+corrected check still fails.
 Only builds required by the migration's transformation/helper run here. Return
 any additional build needed for a decision to the orchestrator. Reuse supplied
 evidence only while its inputs match; do not repeat the full preflight.
@@ -51,5 +56,7 @@ Return missing inputs, questions, and blockers to the orchestrator. Do not
 commit, push, open PRs, or modify protected files or capability instructions.
 
 Write the compact result required by the supplied contract to the caller's
-result path and return it. Include changed files, verification performed,
+result path and return it. That path is under the caller's state directory; if
+the packet gives none, or one outside it, return that as a missing input instead
+of writing a result file in the workspace root or a module directory. Include changed files, verification performed,
 deferred checks, and unresolved blockers; never claim unrun checks passed.
