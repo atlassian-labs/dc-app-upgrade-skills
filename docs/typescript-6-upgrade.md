@@ -1,6 +1,6 @@
 ---
 skill: typescript-6-upgrade
-skill-sha256: 61e8a8c54bba
+skill-sha256: cb178f521c95
 ---
 
 # Upgrade to TypeScript 6
