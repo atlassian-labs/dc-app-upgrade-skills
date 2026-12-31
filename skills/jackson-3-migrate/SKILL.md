@@ -282,8 +282,11 @@ Referenced classes: `com.fasterxml.jackson.annotation.JsonInclude`,
 and continue to use the latest 2.x:
 
 - `@JsonProperty`, `@JsonIgnore`, `@JsonCreator`, etc. remain in
-  `com.fasterxml.jackson.core`.
-- Do **NOT** change `com.fasterxml.jackson.core.*` annotations.
+  `com.fasterxml.jackson.annotation` (artifact
+  `com.fasterxml.jackson.core:jackson-annotations`).
+- Do **NOT** change `com.fasterxml.jackson.annotation.*` imports. This rule
+  covers only that package: `com.fasterxml.jackson.core.*` classes are renamed
+  as in the table above.
 
 **However, databind annotations DO change:**
 
@@ -345,10 +348,53 @@ implements. Where the mapper is configured in several places, build it once: eve
 In `atlassian-plugin.xml`, find every `<rest …>` tag and ensure it declares
 `use-jackson="3"`.
 
+### Product classes that take Jackson types
+
+Some product classes expose Jackson types. They keep their names, and their
+signatures move from Jackson 2 to Jackson 3 with the product. Code that uses one
+migrates like any other Jackson code, but the result compiles only against the
+target product SDK. Against the old SDK the product class still expects Jackson 2
+(`incompatible types: Class<DateSerializer> cannot be converted to Class<? extends ValueSerializer>`).
+
+In a Jira app, search for these classes as well:
+
+| Jira class | In Jira 12 |
+|---|---|
+| `com.atlassian.jira.rest.Dates.DateSerializer`, `.DateTimeSerializer` | extend `ValueSerializer<Date>` |
+| `com.atlassian.jira.rest.Dates.DateDeserializer`, `.DateTimeDeserializer` | extend `ValueDeserializer<Date>` |
+| `com.atlassian.jira.issue.fields.rest.json.serializer.StreamingCommentsJsonBeanSerializer` | extends `ValueSerializer` |
+| `com.atlassian.jira.search.opensearch.jackson.FieldValuesSerializer` | extends the Jackson 3 `StdSerializer` |
+| `com.atlassian.jira.entity.remotelink.LazyJsonParser.ReadOnlyJsonNode` | `asToken()` and `getNumberType()` return `tools.jackson.core` types |
+| `com.atlassian.jira.util.ObjectMapperFactory` | removed, with no replacement |
+
+For each use, migrate the Jackson side as usual and build the owning module
+against the Jira 12 SDK. If the caller does not allow that SDK for the module,
+leave the use unchanged and report it as unresolved. Do not bridge the two
+versions with raw types, casts or reflection.
+
+`ObjectMapperFactory.getObjectMapper()` returned a plain mapper that rejects
+input nested deeper than 500 levels. Build the same mapper in the app:
+
+```java
+// StreamReadConstraints = tools.jackson.core.StreamReadConstraints
+JsonFactory jsonFactory = JsonFactory.builderWithJackson2Defaults()
+        .streamReadConstraints(StreamReadConstraints.builder().maxNestingDepth(500).build())
+        .build();
+ObjectMapper objectMapper = JsonMapper.builder(jsonFactory)
+        .configureForJackson2()
+        .build();
+```
+
+The list was read from the `jira-api` and `jira-core` class files of 11.3.7 and
+12.0.0. Other product and bundled-plugin classes that expose Jackson types
+follow the same rule.
+
 ## When to skip
 
 - Skip only when **every** requested source and actual in-scope embedded module
   is free of Jackson 2 usage; one clean module does not clear the others.
+- A use of a [product class that takes Jackson types](#product-classes-that-take-jackson-types)
+  counts as Jackson 2 usage, even in a file that imports no Jackson type.
 - If the module only needs a version bump of
   `com.atlassian.platform.dependencies:platform-internal-api` /
   `platform-public-api`, do not migrate it.
@@ -394,7 +440,7 @@ mvn -q clean compile
 - [ ] Keep `jackson-annotations` with the old groupId (and its original scope)
 - [ ] Remove integrated modules (parameter-names, jdk8, jsr310)
 - [ ] Update all import statements, per the tables in [Package renaming](#2-package-renaming-import-statements) — a blanket `com.fasterxml.` → `tools.jackson` rename is not sufficient on its own
-- [ ] Keep annotation imports unchanged (`com.fasterxml.jackson.core.*`)
+- [ ] Keep annotation imports unchanged (`com.fasterxml.jackson.annotation.*`)
 - [ ] Update exception handling (`IOException` → `JacksonException`)
 - [ ] Rename `JsonDeserializer` → `ValueDeserializer`
 - [ ] Rename `JsonSerializer` → `ValueSerializer`
@@ -406,6 +452,7 @@ mvn -q clean compile
 - [ ] Remove explicit module registrations (`ParameterNamesModule`, `Jdk8Module`, `JavaTimeModule`)
 - [ ] Move custom module registrations into `JsonMapper.builder().addModule(...).build()`
 - [ ] Drop the `get` prefix on `JsonParser` current-state accessors (`getCurrentName` → `currentName`)
+- [ ] In a Jira app, find the [product classes that take Jackson types](#product-classes-that-take-jackson-types) and build their modules against the Jira 12 SDK
 - [ ] Run full test suite (`mvn clean test`)
 - [ ] Verify all Jackson functionality works correctly
 
@@ -442,7 +489,7 @@ converters and registering only what you need:
 
 - Jackson 3 uses the new package root `tools.jackson` instead of
   `com.fasterxml.jackson`.
-- Annotations remain in `com.fasterxml.jackson.core` (no 3.x version exists).
+- Annotations remain in `com.fasterxml.jackson.annotation` (no 3.x version exists).
 - Many `IOException` throws are replaced with `JacksonException`
   (a `RuntimeException`).
 - Several modules are now integrated into core `jackson-databind`.

@@ -1,6 +1,6 @@
 ---
 skill: jackson-3-migrate
-skill-sha256: 61bd2533b754
+skill-sha256: 3263d6a82c0c
 ---
 
 # Migrate from Jackson 2 to Jackson 3
@@ -21,6 +21,10 @@ usage there ships inside the plugin and breaks at runtime the same way.
 ```bash
 grep -rn 'com\.fasterxml\.jackson' --include=pom.xml --include='*.java' --include=atlassian-plugin.xml .
 ```
+
+A Jira app is also affected where it uses a
+[Jira class that takes Jackson types](#5-jira-classes-that-take-jackson-types),
+even in a file that imports no Jackson type.
 
 You can skip the module when every in-scope module is free of Jackson 2 usage,
 or when the only change needed is a version bump of
@@ -114,7 +118,8 @@ The dataformat, datatype, `module.jakarta.xmlbind` and `jakarta.rs` packages are
 straight `com.fasterxml.jackson` → `tools.jackson` renames.
 
 **Annotations stay.** `@JsonProperty`, `@JsonIgnore`, `@JsonCreator` and the rest
-of `com.fasterxml.jackson.core` / `annotation` keep their imports. The databind
+of `com.fasterxml.jackson.annotation` keep their imports (the artifact is
+`com.fasterxml.jackson.core:jackson-annotations`). The databind
 annotations do move: `com.fasterxml.jackson.databind.annotation.*` becomes
 `tools.jackson.databind.annotation.*`.
 
@@ -181,7 +186,49 @@ Where the mapper is configured in several places, build it once and move every
 In `atlassian-plugin.xml`, every `<rest …>` element must declare
 `use-jackson="3"`.
 
-### 5. Remove Jackson 2
+### 5. Jira classes that take Jackson types
+
+Some Jira classes expose Jackson types. They keep their names, but extend or
+return Jackson 2 types on Jira 11 and Jackson 3 types on Jira 12:
+
+| Jira class | In Jira 12 |
+|---|---|
+| `com.atlassian.jira.rest.Dates.DateSerializer`, `.DateTimeSerializer` | extend `ValueSerializer<Date>` |
+| `com.atlassian.jira.rest.Dates.DateDeserializer`, `.DateTimeDeserializer` | extend `ValueDeserializer<Date>` |
+| `com.atlassian.jira.issue.fields.rest.json.serializer.StreamingCommentsJsonBeanSerializer` | extends `ValueSerializer` |
+| `com.atlassian.jira.search.opensearch.jackson.FieldValuesSerializer` | extends the Jackson 3 `StdSerializer` |
+| `com.atlassian.jira.entity.remotelink.LazyJsonParser.ReadOnlyJsonNode` | `asToken()` and `getNumberType()` return `tools.jackson.core` types |
+| `com.atlassian.jira.util.ObjectMapperFactory` | removed, with no replacement |
+
+Code that uses one of them migrates like the rest of your Jackson code. Often
+only an import changes:
+
+```java
+// The import of @JsonSerialize moves to tools.jackson.databind.annotation; this line stays
+@JsonSerialize(using = Dates.DateSerializer.class)
+public Date created;
+```
+
+The migrated code compiles only against the Jira 12 SDK, so build the module
+that owns it against Jira 12. Do not bridge the two versions with raw types,
+casts or reflection.
+
+`ObjectMapperFactory.getObjectMapper()` returned a plain mapper that rejects
+input nested deeper than 500 levels. Build the same mapper in your app:
+
+```java
+JsonFactory jsonFactory = JsonFactory.builderWithJackson2Defaults()
+        .streamReadConstraints(StreamReadConstraints.builder().maxNestingDepth(500).build())
+        .build();
+ObjectMapper mapper = JsonMapper.builder(jsonFactory)
+        .configureForJackson2()
+        .build();
+```
+
+Other Jira and bundled-plugin classes that expose Jackson types follow the same
+rule.
+
+### 6. Remove Jackson 2
 
 When the code compiles and the tests pass, remove the Jackson 2 dependencies
 from the POM, except `jackson-annotations`.
@@ -204,6 +251,7 @@ from the POM, except `jackson-annotations`.
 
 | Symptom | Cause and fix |
 |---|---|
+| `incompatible types: Class<DateSerializer> cannot be converted to Class<? extends ValueSerializer>` | A [Jira class that takes Jackson types](#5-jira-classes-that-take-jackson-types) is still read from the Jira 11 SDK. Build that module against the Jira 12 SDK. |
 | `BannedDependencies failed … Found Banned Dependency: tools.jackson…` | A migrated dependency lost its `provided` scope. Restore it. |
 | `'dependencies.dependency.version' for …jackson-databind:jar is missing` | The bumped BOM no longer manages Jackson 2. Swap the coordinates in one step. |
 | Misleading "missing class" errors unrelated to Jackson in dependent modules | A stale invalid sibling POM is in `~/.m2`. Reinstall the sibling. |
@@ -225,4 +273,5 @@ Platform 9". The `jackson-3-migrate` skill:
 It does not choose a product target for library work and applies descriptor
 changes only to real plugin packaging. It expects you to review the diff and
 the pieces that need judgment: modules that are not public on the target, a
-Java release below 17, and Spring 7 message-converter issues.
+Java release below 17, Spring 7 message-converter issues, and Jira classes that
+take Jackson types in a module that cannot move to the Jira 12 SDK.
