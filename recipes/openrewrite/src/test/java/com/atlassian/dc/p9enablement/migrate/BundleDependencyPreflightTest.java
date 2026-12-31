@@ -91,8 +91,8 @@ class BundleDependencyPreflightTest {
 
     private static String publishedSnapshotDigest() {
         OsgiExportCatalog.Selection selection = OsgiExportCatalog.selectBundled(
-                BundleDependencyPreflightTest.class.getClassLoader(), "jira", "12.0.0-m0204", 25);
-        return BundleDependencyPreflight.evidence(selection, "jira", "12.0.0-m0204", 25,
+                BundleDependencyPreflightTest.class.getClassLoader(), "jira", "12.0.0", 25);
+        return BundleDependencyPreflight.evidence(selection, "jira", "12.0.0", 25,
                 selection.provenance()).snapshotDigest();
     }
 

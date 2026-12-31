@@ -508,11 +508,17 @@ public final class BundleDependencyAnalyzer {
         unresolved.addAll(jvm.errors());
         List<SourceEvidence> results = new ArrayList<>();
         List<SourceEvidence> re2jReferences = new ArrayList<>();
+        List<SourceEvidence> cglibReferences = new ArrayList<>();
         for (Map.Entry<Path, List<String>> entry : referencesByFile.entrySet()) {
             List<String> references = entry.getValue();
             List<String> re2j = references.stream().filter(reference -> matches(reference, "com.google.re2j")).toList();
             if (!re2j.isEmpty()) {
                 re2jReferences.add(new SourceEvidence("jsoup", entry.getKey().toString(), re2j));
+            }
+
+            List<String> cglib = references.stream().filter(reference -> matches(reference, "net.sf.cglib")).toList();
+            if (!cglib.isEmpty()) {
+                cglibReferences.add(new SourceEvidence("commons-pool2", entry.getKey().toString(), cglib));
             }
 
             for (String family : families) {
@@ -531,6 +537,9 @@ public final class BundleDependencyAnalyzer {
         }
         if (results.stream().anyMatch(source -> source.family().equals("jsoup"))) {
             results.addAll(re2jReferences);
+        }
+        if (results.stream().anyMatch(source -> source.family().equals("commons-pool2"))) {
+            results.addAll(cglibReferences);
         }
         return List.copyOf(results);
     }

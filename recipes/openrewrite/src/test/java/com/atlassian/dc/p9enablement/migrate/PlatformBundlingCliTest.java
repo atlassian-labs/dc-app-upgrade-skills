@@ -92,6 +92,33 @@ class PlatformBundlingCliTest {
     }
 
     @Test
+    void checkAcceptsDiscoveryOptionsMatchingThePlanAndRejectsADifferentScope() throws Exception {
+        Path workspace = Files.createDirectory(directory.resolve("workspace")).toRealPath();
+        Files.writeString(workspace.resolve("pom.xml"), "<project/>");
+        Path other = Files.createDirectory(workspace.resolve("other"));
+        Files.writeString(other.resolve("pom.xml"), "<project/>");
+        Path plan = writePlan(workspace, workspace);
+        Path output = Files.createDirectory(directory.resolve("output"));
+
+        assertEquals(0, PlatformBundlingCli.execute(new String[]{"check", "--workspace", workspace.toString(),
+                "--module", workspace.toString(), "--target-product", "jira", "--target-version", "12.0.0",
+                "--target-java-version", "25", "--plan", plan.toString(), "--output", output.toString()}));
+        assertEquals("ready", new ObjectMapper().readTree(output.resolve("bundle-check.json").toFile())
+                .get("status").asText());
+
+        Files.delete(output.resolve("bundle-check.json"));
+        IllegalArgumentException version = assertThrows(IllegalArgumentException.class,
+                () -> PlatformBundlingCli.execute(new String[]{"check", "--workspace", workspace.toString(),
+                        "--target-version", "12.1.0", "--plan", plan.toString(), "--output", output.toString()}));
+        assertTrue(version.getMessage().contains("--target-version"));
+        IllegalArgumentException module = assertThrows(IllegalArgumentException.class,
+                () -> PlatformBundlingCli.execute(new String[]{"apply", "--workspace", workspace.toString(),
+                        "--module", other.toString(), "--plan", plan.toString(), "--output", output.toString()}));
+        assertTrue(module.getMessage().contains("--module"));
+        assertFalse(Files.exists(output.resolve("bundle-check.json")));
+    }
+
+    @Test
     void checkReportsStalePlanAfterSourceEdit() throws Exception {
         Path workspace = Files.createDirectory(directory.resolve("workspace")).toRealPath();
         Path pom = workspace.resolve("pom.xml");
@@ -231,7 +258,7 @@ class PlatformBundlingCliTest {
 
         assertEquals(0, PlatformBundlingCli.execute(new String[]{
                 "analyze", "--workspace", workspace.toString(), "--target-product", "jira",
-                "--target-version", "12.0.0-m0204", "--target-java-version", "25",
+                "--target-version", "12.0.0", "--target-java-version", "25",
                 "--export-snapshot", snapshot.toString(), "--maven", maven.toString(),
                 "--output", output.toString()}));
         Files.writeString(snapshot, Files.readString(snapshot).replace("2026-01-01", "2026-01-02"));
@@ -254,7 +281,7 @@ class PlatformBundlingCliTest {
 
     private Path writeFullPlan(Path workspace) throws Exception {
         BundlePlan plan = new BundlePlan(2, workspace.toString(), List.of(workspace.toString()), List.of(),
-                "jira", "12.0.0-m0204", 25, List.of(), BundleDependencyModel.families().keySet().stream().sorted().toList(),
+                "jira", "12.0.0", 25, List.of(), BundleDependencyModel.families().keySet().stream().sorted().toList(),
                 List.of(), List.of(), List.of(), List.of(), List.of(),
                 BundleDependencyAnalyzer.fingerprint(workspace, List.of(workspace)), jiraEvidence(), List.of());
         Path output = workspace.resolve("full-plan.json");
@@ -306,7 +333,7 @@ class PlatformBundlingCliTest {
     private Path writePlan(Path workspace, Path module, List<String> families,
                            List<String> unresolved) throws Exception {
         BundlePlan plan = new BundlePlan(2, workspace.toString(), List.of(module.toString()), List.of(),
-                "jira", "12.0.0-m0204", 25, List.of(), families, List.of(), List.of(), List.of(
+                "jira", "12.0.0", 25, List.of(), families, List.of(), List.of(), List.of(
                 new BundlePlan.DependencyOperation(module.resolve("pom.xml").toString(),
                         BundlePlan.Action.ADD_DEPENDENCY, "gson", "com.google.code.gson", "gson", "2.14.0", List.of(), "test")),
                 unresolved, List.of(), BundleDependencyAnalyzer.fingerprint(workspace, List.of(module)), jiraEvidence(), List.of());
@@ -317,7 +344,7 @@ class PlatformBundlingCliTest {
 
     private Path writeGroupedPackagingPlan(Path workspace) throws Exception {
         BundlePlan plan = new BundlePlan(2, workspace.toString(), List.of(workspace.toString()), List.of(),
-                "jira", "12.0.0-m0204", 25, List.of(), List.of("commons-io", "gson"),
+                "jira", "12.0.0", 25, List.of(), List.of("commons-io", "gson"),
                 List.of(new BundlePlan.SourceEvidence("commons-io", "source-io.java", List.of("org.apache.commons.io.IOUtils")),
                         new BundlePlan.SourceEvidence("gson", "source-gson.java", List.of("com.google.gson.Gson"))),
                 List.of(), List.of(new BundlePlan.DependencyOperation(workspace.resolve("pom.xml").toString(),
@@ -335,14 +362,14 @@ class PlatformBundlingCliTest {
 
     private BundlePlan.ExportEvidence jiraEvidence() {
         OsgiExportCatalog.Selection selection = OsgiExportCatalog.selectBundled(
-                PlatformBundlingCliTest.class.getClassLoader(), "jira", "12.0.0-m0204", 25);
-        return BundleDependencyPreflight.evidence(selection, "jira", "12.0.0-m0204", 25,
+                PlatformBundlingCliTest.class.getClassLoader(), "jira", "12.0.0", 25);
+        return BundleDependencyPreflight.evidence(selection, "jira", "12.0.0", 25,
                 selection.provenance());
     }
 
     private void writeExactSnapshot(Path path) throws Exception {
         OsgiExportCatalog.Snapshot snapshot = new OsgiExportCatalog.Snapshot(2, "jira", "12.0.0",
-                "12.0.0-m0204", 25, "2026-01-01T00:00:00Z", "fixture", Map.of(),
+                "12.0.0", 25, "2026-01-01T00:00:00Z", "fixture", Map.of(),
                 List.of(), List.of("com.google.gson"));
         new ObjectMapper().writeValue(path.toFile(), snapshot);
     }

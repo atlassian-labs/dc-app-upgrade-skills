@@ -16,8 +16,11 @@ import java.util.Set;
  *
  * <p>Version defaults originate primarily from the Platform 9 declarations in
  * {@code dc-platform/dependencies/pom.xml} and its dependency modules. JTidy
- * follows the version declared by {@code jira-core}; companion versions also
- * follow the owning library's POM (for example, JDOM 2's optional Jaxen dependency).
+ * follows the version declared by {@code jira-core}; XStream follows the version
+ * Confluence 10.2 shipped; companion versions also follow the owning library's POM
+ * (for example, JDOM 2's optional Jaxen dependency).
+ * Velocity Tools is the generic-only artifact of the 1.4 line that Jira ships, with the
+ * last Commons Lang 2 release as its companion.
  * Before changing a default, recheck those declarations and the target product's
  * actual dependencies, then regenerate affected OSGi export snapshots and verify
  * bundling against the target product. These defaults are not a latest-version policy.
@@ -52,6 +55,12 @@ public final class BundleDependencyModel {
                 .anyMatch(reference -> reference.contains("Re2jRegex") || matchesPrefix(reference, "com.google.re2j"))) {
             return new FamilyAssessment(List.of(), List.of(), List.of(), List.of(
                     "jsoup re2j selector usage requires confirming and bundling its compatible re2j dependency"));
+        }
+
+        if (familyId.equals("commons-pool2") && requiresPool2CglibReview(references)) {
+            return new FamilyAssessment(List.of(), List.of(), List.of(), List.of(
+                    "Commons Pool2 CGLIB proxy usage or ambiguous proxy wildcard requires confirming "
+                            + "and bundling its compatible CGLIB dependency"));
         }
 
         List<UnsupportedUsage> unsupported = familyId.equals("xerces-xalan")
@@ -128,6 +137,9 @@ public final class BundleDependencyModel {
             case "commons-digester:commons-digester" -> List.of("org/apache/commons/digester/");
             case "commons-logging:commons-logging" -> List.of("org/apache/commons/logging/");
             case "commons-collections:commons-collections" -> List.of("org/apache/commons/collections/");
+            case "org.apache.commons:commons-pool2" -> List.of("org/apache/commons/pool2/");
+            case "io.atlassian.util.concurrent:atlassian-util-concurrent" ->
+                    List.of("io/atlassian/util/concurrent/");
             case "xerces:xercesImpl" -> List.of(
                     "org/apache/xerces/", "org/apache/xml/serialize/", "org/apache/wml/");
             case "xalan:xalan" -> List.of(
@@ -138,6 +150,13 @@ public final class BundleDependencyModel {
             case "com.google.code.gson:gson" -> List.of("com/google/gson/");
             case "net.oauth.core:oauth" -> List.of("net/oauth/");
             case "jtidy:jtidy" -> List.of("org/w3c/tidy/");
+            case "net.jcip:jcip-annotations" -> List.of("net/jcip/annotations/");
+            case "velocity-tools:velocity-tools-generic" -> List.of("org/apache/velocity/tools/generic/");
+            case "commons-lang:commons-lang" -> List.of("org/apache/commons/lang/");
+            case "com.thoughtworks.xstream:xstream" -> List.of("com/thoughtworks/xstream/");
+            case "io.github.x-stream:mxparser" -> List.of("io/github/xstream/mxparser/");
+            case "xmlpull:xmlpull" -> List.of("org/xmlpull/v1/");
+            case "xpp3:xpp3_min" -> List.of("org/xmlpull/mxp1/");
             default -> List.of();
         };
     }
@@ -193,6 +212,17 @@ public final class BundleDependencyModel {
                     packages.add("org.apache.commons.logging.*");
                 }
             }
+            case "commons-pool2" -> {
+                if (!requiresPool2CglibReview(observedReferences)) {
+                    packages.add("net.sf.cglib.proxy.*");
+                }
+            }
+            case "atlassian-util-concurrent" -> {
+                // Annotation types only; the library's own manifest imports both optionally.
+                // Patterns: bnd imports an exact name even when the plugin contains that package.
+                packages.add("javax.annotation.*");
+                packages.add("net.jcip.annotations.*");
+            }
             case "xerces-xalan" -> {
                 List<DependencySpec> specifications = specsFor(family, observedReferences);
                 if (containsCoordinate(specifications, "xerces:xercesImpl")) {
@@ -206,6 +236,35 @@ public final class BundleDependencyModel {
                 }
             }
             case "jtidy" -> packages.add("org.apache.tools.ant.*");
+            case "velocity-tools" -> {
+                // EscapeTool's escape methods call Commons Lang 2; the property methods of
+                // MathTool and SortTool call BeanUtils. Jira lets no app import either, and a
+                // bundled Commons Lang 2 leaves no import to relax.
+                packages.add("org.apache.commons.beanutils.*");
+                if (!containsCoordinate(specsFor(family, observedReferences), "commons-lang:commons-lang")) {
+                    packages.add("org.apache.commons.lang.*");
+                }
+            }
+            case "xstream" -> {
+                // bnd makes XStream's alternative drivers and converters mandatory imports,
+                // including the StAX factories it only names in Class.forName calls.
+                packages.add("com.bea.xml.stream.*");
+                packages.add("com.ctc.wstx.*");
+                packages.add("com.ibm.xml.xlxp.*");
+                packages.add("com.sun.xml.internal.stream.*");
+                packages.add("javax.activation.*");
+                packages.add("javax.swing.*");
+                packages.add("javax.xml.bind.*");
+                packages.add("net.sf.cglib.*");
+                packages.add("nu.xom.*");
+                packages.add("org.codehaus.jettison.*");
+                packages.add("org.dom4j.*");
+                packages.add("org.jdom.*");
+                packages.add("org.jdom2.*");
+                packages.add("org.joda.time.*");
+                packages.add("org.kxml2.*");
+                packages.add("sun.misc");
+            }
             default -> {
                 // The remaining bundled artifacts have no known optional imports.
             }
@@ -246,6 +305,14 @@ public final class BundleDependencyModel {
         return dotted.endsWith(".") ? dotted.substring(0, dotted.length() - 1) : dotted;
     }
 
+    private static boolean requiresPool2CglibReview(List<String> references) {
+        return references.stream().anyMatch(reference ->
+                matchesPrefix(reference, "org.apache.commons.pool2.proxy.CglibProxyHandler")
+                        || matchesPrefix(reference, "org.apache.commons.pool2.proxy.CglibProxySource")
+                        || reference.equals("org.apache.commons.pool2.proxy.*")
+                        || matchesPrefix(reference, "net.sf.cglib"));
+    }
+
     private static Map<String, Family> createFamilies() {
         Map<String, Family> families = new LinkedHashMap<>();
         families.put("commons-io", new Family("commons-io", List.of("org.apache.commons.io"),
@@ -276,6 +343,12 @@ public final class BundleDependencyModel {
                         dependency("commons-logging", "commons-logging", "1.3.5"),
                         dependency("commons-collections", "commons-collections", "3.2.2")),
                 List.of("org.apache.commons.validator.Validator", "org.apache.commons.validator.ValidatorResources")));
+        families.put("commons-pool2", new Family("commons-pool2", List.of("org.apache.commons.pool2"),
+                List.of(dependency("org.apache.commons", "commons-pool2", "2.12.1")), List.of(), List.of()));
+        families.put("atlassian-util-concurrent", new Family("atlassian-util-concurrent",
+                List.of("io.atlassian.util.concurrent"),
+                List.of(dependency("io.atlassian.util.concurrent", "atlassian-util-concurrent", "5.0.4")),
+                List.of(), List.of()));
         families.put("xerces-xalan", new Family("xerces-xalan", List.of(
                 "org.apache.xerces", "org.apache.xml.serialize", "org.apache.html.dom", "org.apache.wml",
                 "org.apache.xalan", "org.apache.xpath", "org.apache.xml.dtm", "org.apache.xml.utils",
@@ -293,6 +366,19 @@ public final class BundleDependencyModel {
                 List.of(dependency("net.oauth.core", "oauth", "20100601-atlassian-5")), List.of(), List.of()));
         families.put("jtidy", new Family("jtidy", List.of("org.w3c.tidy"),
                 List.of(dependency("jtidy", "jtidy", "r8-20050104")), List.of(), List.of()));
+        families.put("jcip-annotations", new Family("jcip-annotations", List.of("net.jcip.annotations"),
+                List.of(dependency("net.jcip", "jcip-annotations", "1.0")), List.of(), List.of()));
+        families.put("velocity-tools", new Family("velocity-tools", List.of("org.apache.velocity.tools.generic"),
+                List.of(dependency("velocity-tools", "velocity-tools-generic", "1.4")),
+                List.of(dependency("commons-lang", "commons-lang", "2.6")),
+                List.of("org.apache.velocity.tools.generic.EscapeTool", "org.apache.velocity.tools.generic.*")));
+        families.put("xstream", new Family("xstream", List.of("com.thoughtworks.xstream"),
+                List.of(dependency("com.thoughtworks.xstream", "xstream", "1.4.21"),
+                        dependency("io.github.x-stream", "mxparser", "1.2.2"),
+                        dependency("xmlpull", "xmlpull", "1.1.3.1"),
+                        // With META-INF.services boot-delegated, the default driver reads the
+                        // product's XPP3 service descriptor, so that parser must be bundled too.
+                        dependency("xpp3", "xpp3_min", "1.1.4c")), List.of(), List.of()));
         return Collections.unmodifiableMap(families);
     }
 

@@ -13,7 +13,9 @@ class BundleDependencyModelTest {
     void preservesCatalogOrderAndCoversEverySupportedFamily() {
         assertEquals(List.of(
                 "commons-io", "commons-codec", "commons-text", "org-json", "jsoup", "jdom2", "rome",
-                "commons-validator", "xerces-xalan", "commons-collections3", "gson", "net-oauth", "jtidy"),
+                "commons-validator", "commons-pool2", "atlassian-util-concurrent", "xerces-xalan",
+                "commons-collections3", "gson", "net-oauth", "jtidy", "jcip-annotations", "velocity-tools",
+                "xstream"),
                 List.copyOf(BundleDependencyModel.families().keySet()));
 
         assertDependency("commons-io", "commons-io:commons-io", "org/apache/commons/io/");
@@ -24,6 +26,9 @@ class BundleDependencyModelTest {
         assertDependency("jdom2", "org.jdom:jdom2", "org/jdom2/");
         assertDependency("rome", "com.rometools:rome", "com/rometools/rome/");
         assertDependency("commons-validator", "commons-validator:commons-validator", "org/apache/commons/validator/");
+        assertDependency("commons-pool2", "org.apache.commons:commons-pool2", "org/apache/commons/pool2/");
+        assertDependency("atlassian-util-concurrent", "io.atlassian.util.concurrent:atlassian-util-concurrent",
+                "io/atlassian/util/concurrent/");
         BundleDependencyModel.DependencySpec xerces = BundleDependencyModel.family("xerces-xalan").dependencies().get(0);
         assertEquals("xerces:xercesImpl", xerces.coordinate());
         assertEquals(List.of("org/apache/xerces/", "org/apache/xml/serialize/", "org/apache/wml/"),
@@ -32,6 +37,29 @@ class BundleDependencyModelTest {
         assertDependency("gson", "com.google.code.gson:gson", "com/google/gson/");
         assertDependency("net-oauth", "net.oauth.core:oauth", "net/oauth/");
         assertDependency("jtidy", "jtidy:jtidy", "org/w3c/tidy/");
+        assertDependency("jcip-annotations", "net.jcip:jcip-annotations", "net/jcip/annotations/");
+        assertDependency("velocity-tools", "velocity-tools:velocity-tools-generic", "org/apache/velocity/tools/generic/");
+        assertDependency("xstream", "com.thoughtworks.xstream:xstream", "com/thoughtworks/xstream/");
+    }
+
+    @Test
+    void bundlesXStreamWithItsPullParserAndKeepsAlternativeDriversOptional() {
+        List<String> references = List.of(
+                "com.thoughtworks.xstream.XStream", "com.thoughtworks.xstream.io.xml.DomDriver");
+
+        assertEquals(List.of("com.thoughtworks.xstream:xstream", "io.github.x-stream:mxparser", "xmlpull:xmlpull",
+                        "xpp3:xpp3_min"),
+                coordinates(BundleDependencyModel.specsFor("xstream", references)));
+        assertEquals(List.of("com.thoughtworks.xstream", "io.github.xstream.mxparser", "org.xmlpull.v1",
+                        "org.xmlpull.mxp1"),
+                BundleDependencyModel.bundledPackages("xstream", references));
+        List<String> optional = BundleDependencyModel.optionalPackages("xstream", references);
+        assertTrue(optional.containsAll(List.of(
+                "org.joda.time.*", "org.jdom2.*", "org.dom4j.*", "javax.xml.bind.*", "net.sf.cglib.*", "sun.misc")));
+        assertTrue(optional.containsAll(List.of("com.ibm.xml.xlxp.*", "com.sun.xml.internal.stream.*")));
+        assertFalse(optional.contains("org.xmlpull.v1.*"));
+        assertFalse(optional.contains("org.xmlpull.mxp1.*"));
+        assertTrue(BundleDependencyModel.unsupportedPackagePrefixes("xstream").isEmpty());
     }
 
     @Test
@@ -149,6 +177,92 @@ class BundleDependencyModelTest {
             assertTrue(assessment.unresolved().isEmpty());
             assertEquals(List.of(new BundleDependencyModel.UnsupportedUsage("xerces", "xercesImpl",
                     "unsupported: org.apache.html.dom usage has no supported bundling repair")), assessment.unsupported());
+        }
+    }
+
+    @Test
+    void blocksUnverifiedPool2CglibPathsInsteadOfHidingTheirImports() {
+        for (String reference : List.of("org.apache.commons.pool2.proxy.CglibProxyHandler",
+                "org.apache.commons.pool2.proxy.CglibProxySource",
+                "org.apache.commons.pool2.proxy.*", "net.sf.cglib.proxy.Enhancer")) {
+            List<String> references = List.of("org.apache.commons.pool2.impl.GenericObjectPool", reference);
+            var assessment = BundleDependencyModel.assess("commons-pool2", references);
+            assertTrue(assessment.dependencies().isEmpty(), reference);
+            assertEquals(1, assessment.unresolved().size(), reference);
+            assertTrue(BundleDependencyModel.optionalPackages("commons-pool2", references).isEmpty(), reference);
+        }
+        var jdkProxy = BundleDependencyModel.assess("commons-pool2",
+                List.of("org.apache.commons.pool2.proxy.JdkProxySource"));
+        assertTrue(jdkProxy.unresolved().isEmpty());
+        assertEquals(1, jdkProxy.dependencies().size());
+    }
+
+    @Test
+    void supportsOrdinaryPool2WithOnlyTheUnusedCglibImportOptional() {
+        List<String> references = List.of("org.apache.commons.pool2.impl.GenericObjectPool",
+                "org.apache.commons.pool2.PooledObjectFactory", "org.apache.commons.pool2.KeyedObjectPool");
+        var assessment = BundleDependencyModel.assess("commons-pool2", references);
+        assertEquals(List.of("org.apache.commons:commons-pool2"), coordinates(assessment.dependencies()));
+        assertTrue(assessment.unresolved().isEmpty());
+        assertEquals(List.of("net.sf.cglib.proxy.*"),
+                BundleDependencyModel.optionalPackages("commons-pool2", references));
+        assertEquals(List.of("org.apache.commons.pool2"),
+                BundleDependencyModel.bundledPackages("commons-pool2", references));
+        assertEquals("2.12.1", assessment.dependencies().getFirst().version());
+    }
+
+    @Test
+    void bundlesUtilConcurrentWithOnlyItsAnnotationImportsOptional() {
+        List<String> references = List.of("io.atlassian.util.concurrent.LazyReference",
+                "io.atlassian.util.concurrent.atomic.AtomicReference");
+        var assessment = BundleDependencyModel.assess("atlassian-util-concurrent", references);
+        assertEquals(List.of("io.atlassian.util.concurrent:atlassian-util-concurrent"),
+                coordinates(assessment.dependencies()));
+        assertEquals("5.0.4", assessment.dependencies().getFirst().version());
+        assertTrue(assessment.unresolved().isEmpty());
+        assertEquals(List.of("javax.annotation.*", "net.jcip.annotations.*"),
+                BundleDependencyModel.optionalPackages("atlassian-util-concurrent", references));
+        assertEquals(List.of("io.atlassian.util.concurrent"),
+                BundleDependencyModel.bundledPackages("atlassian-util-concurrent", references));
+    }
+
+    @Test
+    void bundlesJcipAnnotationsAloneWithoutOptionalImports() {
+        List<String> references = List.of("net.jcip.annotations.GuardedBy", "net.jcip.annotations.ThreadSafe");
+        var assessment = BundleDependencyModel.assess("jcip-annotations", references);
+        assertEquals(List.of("net.jcip:jcip-annotations"), coordinates(assessment.dependencies()));
+        assertEquals("1.0", assessment.dependencies().getFirst().version());
+        assertTrue(assessment.unresolved().isEmpty());
+        assertTrue(BundleDependencyModel.optionalPackages("jcip-annotations", references).isEmpty());
+        assertEquals(List.of("net.jcip.annotations"),
+                BundleDependencyModel.bundledPackages("jcip-annotations", references));
+    }
+
+    @Test
+    void bundlesVelocityToolsWithCommonsLangOnlyWhenTheEscapeToolIsInReach() {
+        List<String> sorting = List.of("org.apache.velocity.tools.generic.SortTool");
+        var assessment = BundleDependencyModel.assess("velocity-tools", sorting);
+        assertEquals(List.of("velocity-tools:velocity-tools-generic"), coordinates(assessment.dependencies()));
+        assertEquals("1.4", assessment.dependencies().getFirst().version());
+        assertTrue(assessment.unresolved().isEmpty());
+        assertEquals(List.of("org.apache.velocity.tools.generic"),
+                BundleDependencyModel.bundledPackages("velocity-tools", sorting));
+        // Hidden by Jira and not bundled for this usage, so a pinned Import-Package must not require them.
+        assertEquals(List.of("org.apache.commons.beanutils.*", "org.apache.commons.lang.*"),
+                BundleDependencyModel.optionalPackages("velocity-tools", sorting));
+
+        // A wildcard import can reach EscapeTool without naming it.
+        for (String reference : List.of("org.apache.velocity.tools.generic.EscapeTool",
+                "org.apache.velocity.tools.generic.*")) {
+            var escaping = BundleDependencyModel.specsFor("velocity-tools", List.of(reference));
+            assertEquals(List.of("velocity-tools:velocity-tools-generic", "commons-lang:commons-lang"),
+                    coordinates(escaping), reference);
+            assertEquals("2.6", escaping.getLast().version(), reference);
+            assertEquals(List.of("org.apache.velocity.tools.generic", "org.apache.commons.lang"),
+                    BundleDependencyModel.bundledPackages("velocity-tools", List.of(reference)), reference);
+            // Commons Lang 2 is bundled here, so only the BeanUtils import is left to relax.
+            assertEquals(List.of("org.apache.commons.beanutils.*"),
+                    BundleDependencyModel.optionalPackages("velocity-tools", List.of(reference)), reference);
         }
     }
 
